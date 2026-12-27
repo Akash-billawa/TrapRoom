@@ -1,0 +1,14 @@
+{
+  "name": "npm-missing-dep",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "left-pad": "1.3.0"
+  },
+  "scripts": {
+    "preinstall": "node -e \"console.log('preinstall')\"",
+    "postinstall": "node -e \"console.log('postinstall')\"",
+    "prepare": "node -e \"console.log('prepare')\"",
+    "start": "node -e \"console.log('start')\""
+  }
+}

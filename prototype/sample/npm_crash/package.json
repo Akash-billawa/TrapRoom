@@ -1,0 +1,12 @@
+{
+  "name": "npm-crash",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "preinstall": "node -e \"console.log('preinstall');process.exit(1)\"",
+    "install": "node -e \"console.log('install')\"",
+    "postinstall": "node -e \"console.log('postinstall')\"",
+    "prepare": "node -e \"console.log('prepare')\"",
+    "start": "node -e \"console.log('start')\""
+  }
+}
