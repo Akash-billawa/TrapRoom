@@ -16,4 +16,31 @@
 | [08_Demo_and_Viva.md](08_Demo_and_Viva.md) | Presentation and questions |
 | [09_Existing_Work.md](09_Existing_Work.md) | Similar tools and your angle |
 
-`prototype/` holds a small starter. It was tested on Linux with strace. The Dockerfile has **not** been tested.
+Other files:
+
+| File | What it holds |
+|---|---|
+| [README.md](README.md) | How to build and run it |
+| [REPORT.md](REPORT.md) | Report draft with real results |
+| [SLIDES_AND_DEMO.md](SLIDES_AND_DEMO.md) | 8 slides and a 3-minute demo |
+| [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) | How the two main files work, and viva answers |
+| [results/](results/) | What each stage run showed |
+
+## What is built
+
+- `prototype/traproom.py`: runs one sample in a container and prints one JSON object.
+- `prototype/Dockerfile`: the sandbox image `traproom:v1` (node:22-slim, strace, user `dev`).
+- `prototype/sample/`: 21 harmless samples, including npm projects.
+- `ui/app.py`: the Streamlit page that starts the container and shows the report.
+
+Status: tested on Windows 11 with Docker Desktop 4.103.0 (engine 29.10.2),
+image built from `prototype/Dockerfile`, 21 samples run twice with the same
+verdicts. The page passed 13 checks. Details are in `results/stage1.md` to
+`results/stage6.md`.
+
+## The three verdicts to remember
+
+- **HIGH RISK**: a decoy file was opened and a connection was tried.
+- **REVIEW**: one of the two signs was seen.
+- **INCOMPLETE**: the run stopped early, a step failed, or part of the run was
+  not traced. This is never called clean.

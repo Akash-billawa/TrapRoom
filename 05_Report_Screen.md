@@ -1,27 +1,73 @@
 # 5. Report screen
 
-Build it with Streamlit after the command-line version works.
+The page is [ui/app.py](ui/app.py). It uses Streamlit and runs on the host,
+outside the sandbox. It starts one container and reads its JSON. It never runs
+project code on the host.
+
+## Layout, from the real page
 
 ```
 +------------------------------------------------+
-| TrapRoom                        [ HIGH RISK ]  |
+| TrapRoom                                       |
+| Run a sample in the sandbox and read what it did.
 +------------------------------------------------+
-| Decoys opened   | Connections | Programs       |
-|       1         |      1      |      1         |
+| What do you run?  (npm project / command)      |
+| Folder to mount (read only)                    |
+| Command (command mode only)                    |
+| [ Run in TrapRoom ]                            |
++------------------------------------------------+
+| HIGH RISK                                      |
+| VERDICT: HIGH RISK - opened decoy files and    |
+| tried to connect out                           |
+| Decoy files 1 | Connections 1 | Project progs 1| Seconds 0.824
+| npm's own programs: 3. They are hidden...      |
+| o Show npm's own programs in the timeline      |
 +------------------------------------------------+
 | Timeline                                       |
-|  opened .env                                   |
-|  tried to connect to 192.0.2.1 port 4444       |
+| 18:28:56  run  program  /usr/local/bin/node    |
+| 18:28:56  run  file     .env                   |
+| 18:28:56  run  network  192.0.2.1 port 4444    |
 +------------------------------------------------+
-| What this means | Download report              |
+| > Show evidence   > What this means             |
+| [ Download report (JSON) ]                      |
 +------------------------------------------------+
 ```
 
-## Design rules
-- Verdict first, in words and colour (not colour alone)
-- Plain sentences, with raw log lines hidden behind "Show evidence"
-- One main button: **Run in TrapRoom**
+Screenshots: `results/ui_page.png` (clean npm sample),
+`results/ui_page_npm_clean.png` (project programs split),
+`results/ui_page_high_risk.png` (`node steal.js`).
 
-The timeline needs one extra job: keep the order of events (the prototype groups them by type).
+## Design rules, and how the page meets them
 
-Keep the Streamlit page **outside** the sandbox. It should start the container and read its result, and never run project code itself. Have the script print JSON to make that easy.
+| Rule | How |
+|---|---|
+| Verdict first, in words and colour | A badge (`HIGH RISK`, `REVIEW`, `INCOMPLETE`, `NO BAD BEHAVIOUR SEEN`), then the full verdict as plain text |
+| Plain sentences, raw lines behind "Show evidence" | Timeline lines are plain text. `st.text()` is used everywhere, so sample text is never read as HTML or Markdown |
+| Untrusted text is limited | Sample output, targets and errors are cut at 4000 characters and marked `[cut]` |
+| One main button | **Run in TrapRoom** |
+| Never runs project code on the host | One `docker run`, same flags as the tool |
+| Bind to this machine only | `ui/.streamlit/config.toml` sets `address = "127.0.0.1"`. The page stops if the address is not loopback |
+| Only sample folders | A folder is refused unless it is inside `C:\TrapRoom\prototype\sample` |
+| Errors are never clean | A Docker error, a host timeout (90 s) or bad JSON shows INCOMPLETE with the reason |
+| npm's own programs do not look suspicious | "Project programs" is counted alone; npm's own lines are hidden until ticked |
+
+## How it talks to the sandbox
+
+The page builds the same command the terminal uses:
+
+```
+docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges
+  --memory 512m --pids-limit 200
+  -v <folder>:/src:ro  traproom:v1 python3 /opt/traproom.py --npm /src
+```
+
+It reads stdout and requires exactly one JSON object. Three test-only
+environment variables make the failure paths testable: `TRAPROOM_IMAGE`,
+`TRAPROOM_DOCKER`, `TRAPROOM_HOST_TIMEOUT`.
+
+## Limits of the page
+
+- It shows one run at a time. It does not keep a history.
+- It does not prove the JSON came from a clean run. It shows `incomplete` and
+  the limitations from the report.
+- A path with a quote or a space is not tested.

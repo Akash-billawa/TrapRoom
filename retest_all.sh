@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Retest every sample. Writes one JSON file per run into the given folder.
 set -u
-cd /c/TrapRoom
+ROOT=$(cd "$(dirname "$0")" && pwd)
+cd "$ROOT"
+# Docker needs a Windows path on Windows and a normal path on Linux.
+case "$ROOT" in
+  /[a-zA-Z]/*) HOST_ROOT=$(echo "$ROOT" | sed 's|^/\([a-zA-Z]\)/|\1:/|') ;;
+  *) HOST_ROOT=$ROOT ;;
+esac
 OUT=${1:-results/retest}
 rm -rf "$OUT"; mkdir -p "$OUT"
 FLAGS=(--rm --network none --cap-drop ALL --security-opt no-new-privileges
@@ -10,7 +16,7 @@ FLAGS=(--rm --network none --cap-drop ALL --security-opt no-new-privileges
 cmd_case() {
   local name=$1; shift
   MSYS2_ARG_CONV_EXCL='*' docker run "${FLAGS[@]}" \
-    -v "C:/TrapRoom/prototype/sample:/work:ro" -w /work \
+    -v "$HOST_ROOT/prototype/sample:/work:ro" -w /work \
     traproom:v1 python3 /opt/traproom.py /work "$@" \
     > "$OUT/$name.json" 2> "$OUT/$name.err"
   echo "$name exit=$?"
@@ -19,7 +25,7 @@ cmd_case() {
 npm_case() {
   local name=$1
   MSYS2_ARG_CONV_EXCL='*' docker run "${FLAGS[@]}" \
-    -v "C:/TrapRoom/prototype/sample/$name:/src:ro" \
+    -v "$HOST_ROOT/prototype/sample/$name:/src:ro" \
     traproom:v1 python3 /opt/traproom.py --npm /src \
     > "$OUT/$name.json" 2> "$OUT/$name.err"
   echo "$name exit=$?"

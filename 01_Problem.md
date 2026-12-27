@@ -22,8 +22,11 @@ Candidates cannot easily tell what an interview assignment will do on their comp
 ## Objectives
 1. Detect attempts to open decoy secret files.
 2. Detect attempts to connect to the network.
-3. List the programs started.
-4. Explain the result in plain words.
+3. List the programs started, and say which step started them.
+4. Explain the result in plain words, and never say "safe".
+
+All four are built and tested. A run that stops early or skips a part is
+reported as INCOMPLETE, not as clean.
 
 ## Out of scope
 Windows and macOS malware, languages other than JavaScript, removing malware, and proving that code is safe.
