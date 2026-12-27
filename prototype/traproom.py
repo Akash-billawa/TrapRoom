@@ -1,9 +1,12 @@
-"""TrapRoom prototype: run a command against decoy files and report what it touched.
+"""TrapRoom prototype: run a command against decoy files and print a JSON report on stdout.
 Linux only. Needs strace. Use ONLY with harmless samples you wrote yourself."""
+from datetime import datetime, timezone
 import json, os, re, shutil, signal, subprocess, sys, tempfile, time
 
 TIMEOUT = 60
+OUTPUT_LIMIT = 4000
 NPM_STEPS = ["preinstall", "install", "postinstall", "prepare", "start"]
+DEP_STEPS = ("preinstall", "install", "postinstall")
 NPM_FLAGS = [
     "--offline",
     "--no-audit",
@@ -20,8 +23,15 @@ NPM_ENV = {
     "CI": "1",
 }
 STRACE_CMD = [
-    "strace", "-f", "-qq", "-s", "200", "-e",
+    "strace", "-f", "-qq", "-ttt", "-s", "200", "-e",
     "trace=openat,execve,connect,sendto", "-o",
+]
+LIMITATIONS = [
+    "The sample and TrapRoom run as the same user (dev), so a hostile sample can change or delete the trace log or temp files.",
+    "TrapRoom cannot prove the trace log was not changed.",
+    "Only openat, execve, connect and sendto syscalls are traced.",
+    "The container has no network, so only connection tries are recorded.",
+    "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
 ]
 
 DECOYS = {
@@ -40,53 +50,234 @@ def make_decoys(home):
         paths[path] = name
     return paths
 
-def parse(log_text, decoys):
-    read, network, programs = [], [], []
-    for line in log_text.splitlines():
-        m = re.search(r'openat\([^,]+, "([^"]+)"', line)
-        if m and m.group(1) in decoys and decoys[m.group(1)] not in read:
-            read.append(decoys[m.group(1)])
-        m = re.search(r'sin6?_port=htons\((\d+)\).*?(?:inet_addr\("|inet_pton\(AF_INET6, ")([^"]+)"', line)
-        if m and ("connect(" in line or "sendto(" in line):
-            target = f"{m.group(2)} port {m.group(1)}"
-            if target not in network:
-                network.append(target)
-        m = re.search(r'execve\("([^"]+)".*= 0$', line)
-        if m and m.group(1) not in programs:
-            programs.append(m.group(1))
-    return read, network, programs
-
-def run_traced(command, cwd, env, log, timeout):
-    proc = subprocess.Popen(
-        STRACE_CMD + [log] + command,
-        cwd=cwd, env=env, start_new_session=True)
+def load_json_object(path):
     try:
-        returncode = proc.wait(timeout=timeout)
-        finished = True
-    except subprocess.TimeoutExpired:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else None
+    except (OSError, json.JSONDecodeError, ValueError):
+        return None
+
+def get_script(scripts, name):
+    value = scripts.get(name)
+    if isinstance(value, str) and value.strip():
+        return value
+    return None
+
+def parse(log_text, decoys, step):
+    events = []
+    seen = set()
+    for line in log_text.splitlines():
+        tm = re.match(r'^\s*\d+\s+(\d+)\.(\d+)\s+(.*)', line)
+        if not tm:
+            continue
+        sec = int(tm.group(1))
+        usec = int(tm.group(2).ljust(6, "0")[:6])
+        rest = tm.group(3)
+        ts = sec * 1_000_000 + usec
+        iso_time = (
+            datetime.fromtimestamp(sec, timezone.utc)
+            .replace(microsecond=usec)
+            .strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        )
+
+        def add_event(event_type, target):
+            key = (event_type, step, target)
+            if key not in seen:
+                seen.add(key)
+                events.append({
+                    "time": iso_time,
+                    "step": step,
+                    "type": event_type,
+                    "target": target,
+                    "_ts": ts,
+                })
+
+        m = re.search(r'openat\([^,]+, "([^"]+)"', rest)
+        if m and m.group(1) in decoys:
+            add_event("file", decoys[m.group(1)])
+        m = re.search(r'sin6?_port=htons\((\d+)\).*?(?:inet_addr\("|inet_pton\(AF_INET6, ")([^"]+)"', rest)
+        if m and ("connect(" in rest or "sendto(" in rest):
+            add_event("network", f"{m.group(2)} port {m.group(1)}")
+        m = re.search(r'execve\("([^"]+)".*= 0$', rest)
+        if m:
+            add_event("program", m.group(1))
+    return events
+
+def finalize_events(events):
+    ordered = sorted(events, key=lambda e: e["_ts"])
+    seen = set()
+    result = []
+    for event in ordered:
+        key = (event["type"], event["step"], event["target"])
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append({
+            "time": event["time"],
+            "step": event["step"],
+            "type": event["type"],
+            "target": event["target"],
+        })
+    return result
+
+def read_output(paths):
+    text = ""
+    truncated = False
+    for path in paths:
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8", errors="replace") as f:
+            needed = OUTPUT_LIMIT + 1 - len(text)
+            if needed <= 0:
+                if os.path.getsize(path) > 0:
+                    truncated = True
+                break
+            text += f.read(needed)
+            if len(text) > OUTPUT_LIMIT:
+                text = text[:OUTPUT_LIMIT]
+                truncated = True
+                break
+    if truncated:
+        text += "\n[output cut]"
+    return text
+
+def run_traced(command, cwd, env, log, timeout, stdout_path, stderr_path):
+    with open(stdout_path, "wb") as out_f, open(stderr_path, "wb") as err_f:
+        proc = subprocess.Popen(
+            STRACE_CMD + [log] + command,
+            cwd=cwd,
+            env=env,
+            stdout=out_f,
+            stderr=err_f,
+            start_new_session=True,
+        )
         try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-        proc.wait()
-        returncode = None
-        finished = False
+            returncode = proc.wait(timeout=timeout)
+            finished = True
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
+            returncode = None
+            finished = False
     return returncode, finished
 
+def run_step_trace(command, cwd, env, log, stdout_path, stderr_path, timeout, decoys, step_label, stdout_paths, stderr_paths):
+    returncode, step_finished = run_traced(
+        command, cwd, env, log, timeout, stdout_path, stderr_path
+    )
+    stdout_paths.append(stdout_path)
+    stderr_paths.append(stderr_path)
+    if not os.path.exists(log) or os.path.getsize(log) == 0:
+        sys.exit(f"No trace recorded for step {step_label}. Do not trust this run.")
+    with open(log, errors="replace") as f:
+        step_events = parse(f.read(), decoys, step_label)
+    return returncode, step_finished, step_events
+
+def run_file_deps(pkg, workdir, env, root, start, decoys, next_trace, stdout_paths, stderr_paths, events, steps_failed):
+    deps = pkg.get("dependencies")
+    if not isinstance(deps, dict):
+        return True, False
+    finished = True
+    ran_any = False
+    for dep_name, dep_spec in deps.items():
+        if not (isinstance(dep_spec, str) and dep_spec.startswith("file:")):
+            continue
+        dep_label = f"install (dependency {dep_name})"
+        dep_dir = os.path.normpath(os.path.join(workdir, dep_spec[len("file:"):]))
+        if not os.path.isdir(dep_dir):
+            steps_failed.append({"step": dep_label, "exit": 1})
+            continue
+        dep_pkg = load_json_object(os.path.join(dep_dir, "package.json"))
+        if dep_pkg is None:
+            steps_failed.append({"step": dep_label, "exit": 1})
+            continue
+        dep_scripts = dep_pkg.get("scripts") if isinstance(dep_pkg.get("scripts"), dict) else {}
+        for hook in DEP_STEPS:
+            hook_script = get_script(dep_scripts, hook)
+            if hook_script is None:
+                continue
+            remaining = TIMEOUT - (time.monotonic() - start)
+            if remaining <= 0:
+                finished = False
+                break
+            ran_any = True
+            dep_env = dict(env)
+            dep_env["PATH"] = (
+                os.path.join(dep_dir, "node_modules", ".bin")
+                + ":"
+                + os.path.join(workdir, "node_modules", ".bin")
+                + ":"
+                + env["PATH"]
+            )
+            trace_id = next_trace()
+            log = os.path.join(root, f"trace-{trace_id}.log")
+            out_path = os.path.join(root, f"stdout-{trace_id}.log")
+            err_path = os.path.join(root, f"stderr-{trace_id}.log")
+            dep_rc, dep_finished, dep_events = run_step_trace(
+                ["sh", "-c", hook_script], dep_dir, dep_env, log, out_path, err_path,
+                remaining, decoys, dep_label, stdout_paths, stderr_paths,
+            )
+            events.extend(dep_events)
+            if not dep_finished:
+                finished = False
+                break
+            if dep_rc != 0:
+                steps_failed.append({"step": dep_label, "exit": dep_rc})
+        if not finished:
+            break
+    return finished, ran_any
+
+def build_report(mode, target, verdict_text, incomplete, failed_steps, steps_run, duration_seconds, events, sample_output):
+    return {
+        "tool": "TrapRoom",
+        "mode": mode,
+        "target": target,
+        "verdict": verdict_text,
+        "incomplete": incomplete,
+        "failed_steps": failed_steps,
+        "steps_run": steps_run,
+        "duration_seconds": round(duration_seconds, 3),
+        "events": events,
+        "sample_output": sample_output,
+        "limitations": list(LIMITATIONS),
+    }
+
 def run(folder, command):
-    with tempfile.TemporaryDirectory() as home:
+    start = time.monotonic()
+    with tempfile.TemporaryDirectory() as root:
+        home = os.path.join(root, "home")
+        os.makedirs(home)
         decoys = make_decoys(home)
-        log = os.path.join(home, "trace.log")
+        log = os.path.join(root, "trace.log")
+        out_path = os.path.join(root, "stdout.log")
+        err_path = os.path.join(root, "stderr.log")
         env = {"PATH": os.environ["PATH"], "HOME": home}  # never pass real variables in
-        _, finished = run_traced(command, folder, env, log, TIMEOUT)
+        _, finished = run_traced(command, folder, env, log, TIMEOUT, out_path, err_path)
         if not os.path.exists(log) or os.path.getsize(log) == 0:
             sys.exit("No trace recorded. Do not trust this run.")
         with open(log, errors="replace") as f:
-            return parse(f.read(), decoys) + (finished,)
+            events = finalize_events(parse(f.read(), decoys, "run"))
+        sample_output = {
+            "stdout": read_output([out_path]),
+            "stderr": read_output([err_path]),
+        }
+    duration = time.monotonic() - start
+    read = [e for e in events if e["type"] == "file"]
+    network = [e for e in events if e["type"] == "network"]
+    verdict_text = verdict(read, network, finished)
+    return build_report(
+        "command", folder, verdict_text, not finished, [], ["run"],
+        duration, events, sample_output,
+    )
 
 def run_npm(source_folder):
     if not os.path.isdir(source_folder):
         sys.exit(f"Source folder not found: {source_folder}")
+    start = time.monotonic()
     with tempfile.TemporaryDirectory() as root:
         home = os.path.join(root, "home")
         os.makedirs(home)
@@ -96,13 +287,22 @@ def run_npm(source_folder):
         env = {"PATH": os.environ["PATH"], "HOME": home}  # never pass real variables in
         env.update(NPM_ENV)
 
+        pkg = load_json_object(os.path.join(workdir, "package.json")) or {}
+        scripts = pkg.get("scripts") if isinstance(pkg.get("scripts"), dict) else {}
+
         steps_run = []
         steps_failed = []
-        read = []
-        network = []
-        programs = []
+        events = []
+        stdout_paths = []
+        stderr_paths = []
         finished = True
-        start = time.monotonic()
+        ran_project = False
+        trace_count = 0
+
+        def next_trace():
+            nonlocal trace_count
+            trace_count += 1
+            return trace_count
 
         for step in NPM_STEPS:
             remaining = TIMEOUT - (time.monotonic() - start)
@@ -110,79 +310,85 @@ def run_npm(source_folder):
                 finished = False
                 break
             steps_run.append(step)
-            log = os.path.join(root, f"trace-{step}.log")
+            step_label = step
             if step == "install":
                 command = ["npm", "install", "--ignore-scripts"] + NPM_FLAGS
+            elif (
+                step == "start"
+                and get_script(scripts, "start") is None
+                and os.path.isfile(os.path.join(workdir, "server.js"))
+            ):
+                step_label = "start (server.js)"
+                command = ["node", "server.js"]
+                ran_project = True
             else:
                 command = ["npm", "run", step, "--if-present"] + NPM_FLAGS
-            returncode, step_finished = run_traced(command, workdir, env, log, remaining)
-            if not os.path.exists(log) or os.path.getsize(log) == 0:
-                sys.exit(f"No trace recorded for step {step}. Do not trust this run.")
+                if get_script(scripts, step) is not None:
+                    ran_project = True
+
+            trace_id = next_trace()
+            log = os.path.join(root, f"trace-{trace_id}.log")
+            out_path = os.path.join(root, f"stdout-{trace_id}.log")
+            err_path = os.path.join(root, f"stderr-{trace_id}.log")
+            returncode, step_finished, step_events = run_step_trace(
+                command, workdir, env, log, out_path, err_path,
+                remaining, decoys, step_label, stdout_paths, stderr_paths,
+            )
+            events.extend(step_events)
+
             if step == "install" and step_finished and returncode == 0:
-                pkg_path = os.path.join(workdir, "package.json")
-                try:
-                    with open(pkg_path, encoding="utf-8") as f:
-                        pkg = json.load(f)
-                    if not isinstance(pkg, dict):
-                        raise ValueError("package.json must be a JSON object")
-                except (OSError, json.JSONDecodeError, ValueError):
-                    returncode = 1
-                    pkg = None
-                install_script = None
-                if isinstance(pkg, dict):
-                    scripts = pkg.get("scripts")
-                    if isinstance(scripts, dict):
-                        value = scripts.get("install")
-                        if isinstance(value, str) and value.strip():
-                            install_script = value
+                install_script = get_script(scripts, "install")
                 if install_script is not None:
                     remaining = TIMEOUT - (time.monotonic() - start)
                     if remaining <= 0:
                         step_finished = False
                     else:
+                        ran_project = True
                         script_env = dict(env)
                         script_env["PATH"] = (
                             os.path.join(workdir, "node_modules", ".bin") + ":" + env["PATH"]
                         )
-                        script_log = os.path.join(root, f"trace-{step}-script.log")
-                        returncode, step_finished = run_traced(
-                            ["sh", "-c", install_script], workdir, script_env, script_log, remaining
+                        trace_id = next_trace()
+                        log = os.path.join(root, f"trace-{trace_id}.log")
+                        out_path = os.path.join(root, f"stdout-{trace_id}.log")
+                        err_path = os.path.join(root, f"stderr-{trace_id}.log")
+                        returncode, step_finished, script_events = run_step_trace(
+                            ["sh", "-c", install_script], workdir, script_env, log, out_path, err_path,
+                            remaining, decoys, step_label, stdout_paths, stderr_paths,
                         )
-                        if not os.path.exists(script_log) or os.path.getsize(script_log) == 0:
-                            sys.exit(f"No trace recorded for step {step}. Do not trust this run.")
-                        with open(script_log, "rb") as sf, open(log, "ab") as lf:
-                            lf.write(sf.read())
-                        os.remove(script_log)
-            with open(log, errors="replace") as f:
-                step_read, step_network, step_programs = parse(f.read(), decoys)
-            for item in step_read:
-                entry = (item, step)
-                if entry not in read:
-                    read.append(entry)
-            for item in step_network:
-                entry = (item, step)
-                if entry not in network:
-                    network.append(entry)
-            for prog in step_programs:
-                if prog not in programs:
-                    programs.append(prog)
+                        events.extend(script_events)
+
+                if step_finished and returncode == 0:
+                    deps_finished, deps_ran = run_file_deps(
+                        pkg, workdir, env, root, start, decoys, next_trace,
+                        stdout_paths, stderr_paths, events, steps_failed,
+                    )
+                    if deps_ran:
+                        ran_project = True
+                    if not deps_finished:
+                        step_finished = False
+
             if not step_finished:
                 finished = False
                 break
             if returncode != 0:
-                steps_failed.append((step, returncode))
+                steps_failed.append({"step": step_label, "exit": returncode})
 
-        return steps_run, steps_failed, read, network, programs, finished
+        sample_output = {
+            "stdout": read_output(stdout_paths),
+            "stderr": read_output(stderr_paths),
+        }
 
-def format_step_items(items):
-    if not items:
-        return "none"
-    return "[" + ", ".join(f"'{item}' at {step}" for item, step in items) + "]"
-
-def format_failed(steps_failed):
-    if not steps_failed:
-        return "none"
-    return "[" + ", ".join(f"'{step}' (exit {code})" for step, code in steps_failed) + "]"
+    duration = time.monotonic() - start
+    events = finalize_events(events)
+    read = [e for e in events if e["type"] == "file"]
+    network = [e for e in events if e["type"] == "network"]
+    verdict_text = npm_verdict(read, network, finished, steps_failed, ran_project)
+    incomplete = not (finished and not steps_failed and ran_project)
+    return build_report(
+        "npm", source_folder, verdict_text, incomplete, steps_failed, steps_run,
+        duration, events, sample_output,
+    )
 
 def verdict(read, network, finished):
     signs = bool(read) + bool(network)
@@ -198,15 +404,20 @@ def verdict(read, network, finished):
         return "VERDICT: REVIEW (incomplete run) - one sign seen, time ran out"
     return "VERDICT: INCOMPLETE - time ran out, no sign seen"
 
-def npm_verdict(read, network, finished, steps_failed):
+def npm_verdict(read, network, finished, steps_failed, ran_project):
     signs = bool(read) + bool(network)
-    if finished and not steps_failed:
+    if finished and not steps_failed and ran_project:
         if signs == 2:
             return "VERDICT: HIGH RISK - opened decoy files and tried to connect out"
         if signs == 1:
             return "VERDICT: REVIEW"
         return "VERDICT: no bad behaviour seen (this does not mean safe)"
-    reason = "time ran out" if not finished else f"step {steps_failed[0][0]} failed"
+    if not finished:
+        reason = "time ran out"
+    elif steps_failed:
+        reason = f"step {steps_failed[0]['step']} failed"
+    else:
+        reason = "no project script ran"
     if signs == 2:
         return f"VERDICT: HIGH RISK (incomplete run) - two signs seen; {reason}"
     if signs == 1:
@@ -217,24 +428,9 @@ if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "--npm":
         if len(sys.argv) != 3:
             sys.exit("usage: python3 traproom.py --npm <source-folder>")
-        steps_run, steps_failed, read, network, programs, finished = run_npm(sys.argv[2])
-        print("\n--- TrapRoom report ---")
-        print("Steps run        :", steps_run)
-        print("Steps failed     :", format_failed(steps_failed))
-        print("Programs started :", programs)
-        print("Decoys opened    :", format_step_items(read))
-        print("Connection tries :", format_step_items(network))
-        if not finished:
-            print("Stopped after 60 seconds, so the run is incomplete.")
-        print(npm_verdict(read, network, finished, steps_failed))
+        report = run_npm(sys.argv[2])
     else:
         if len(sys.argv) < 3:
             sys.exit("usage: python3 traproom.py <folder> <command...>")
-        read, network, programs, finished = run(sys.argv[1], sys.argv[2:])
-        print("\n--- TrapRoom report ---")
-        print("Programs started :", programs)
-        print("Decoys opened    :", read or "none")
-        print("Connection tries :", network or "none")
-        if not finished:
-            print("Stopped after 60 seconds, so the run is incomplete.")
-        print(verdict(read, network, finished))
+        report = run(sys.argv[1], sys.argv[2:])
+    print(json.dumps(report, indent=2))

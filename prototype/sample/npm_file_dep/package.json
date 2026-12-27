@@ -1,0 +1,11 @@
+{
+  "name": "npm-file-dep",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "evil-local": "file:./evil-local"
+  },
+  "scripts": {
+    "start": "node -e \"console.log('start')\""
+  }
+}
