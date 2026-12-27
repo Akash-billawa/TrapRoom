@@ -13,6 +13,7 @@ import streamlit as st
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAMPLE_DIR = os.path.join(ROOT, "prototype", "sample")
+SAMPLE_ROOT = os.path.realpath(SAMPLE_DIR)
 IMAGE = os.environ.get("TRAPROOM_IMAGE", "traproom:v1")
 DOCKER = shlex.split(os.environ.get("TRAPROOM_DOCKER", "docker"))
 HOST_TIMEOUT = float(os.environ.get("TRAPROOM_HOST_TIMEOUT", "90"))
@@ -59,6 +60,10 @@ def bad_path_reason(raw):
         return "Refused: that is your home folder."
     if os.path.normcase(home).startswith(os.path.normcase(real) + os.sep):
         return "Refused: that folder holds your home folder. Pick a sample folder."
+    if os.path.normcase(real) != os.path.normcase(SAMPLE_ROOT) and not (
+        os.path.normcase(real).startswith(os.path.normcase(SAMPLE_ROOT) + os.sep)
+    ):
+        return "Refused: pick a folder inside " + SAMPLE_ROOT + "."
     return None
 
 
@@ -155,22 +160,38 @@ def show_report(report, raw_json):
     events = report.get("events") or []
     files = sum(1 for e in events if e.get("type") == "file")
     nets = sum(1 for e in events if e.get("type") == "network")
-    progs = sum(1 for e in events if e.get("type") == "program")
+    npm_progs = sum(
+        1 for e in events if e.get("type") == "program" and e.get("source") == "npm"
+    )
+    progs = sum(
+        1 for e in events if e.get("type") == "program" and e.get("source") != "npm"
+    )
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Decoy files", files)
     c2.metric("Connections", nets)
-    c3.metric("Programs", progs)
+    c3.metric("Project programs", progs)
     c4.metric("Seconds", report.get("duration_seconds"))
+    if npm_progs:
+        st.text(
+            "npm's own programs: " + str(npm_progs)
+            + ". They are hidden from the timeline."
+        )
 
     if report.get("incomplete"):
         st.warning("This run is INCOMPLETE. Signs may be missing.")
 
+    show_npm = st.checkbox("Show npm's own programs in the timeline", value=False)
+    visible = [
+        e for e in events
+        if show_npm or not (e.get("type") == "program" and e.get("source") == "npm")
+    ]
+
     st.subheader("Timeline")
-    if not events:
+    if not visible:
         st.text("No event was seen.")
-    for event in events[:MAX_TIMELINE]:
+    for event in visible[:MAX_TIMELINE]:
         st.text(event_line(event))
-    if len(events) > MAX_TIMELINE:
+    if len(visible) > MAX_TIMELINE:
         st.text("More events follow. Download the report to see all.")
 
     failed = report.get("failed_steps") or []

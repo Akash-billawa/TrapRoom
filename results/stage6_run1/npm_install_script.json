@@ -1,0 +1,179 @@
+{
+  "tool": "TrapRoom",
+  "mode": "npm",
+  "target": "/src",
+  "verdict": "VERDICT: HIGH RISK - opened decoy files and tried to connect out",
+  "incomplete": false,
+  "failed_steps": [],
+  "steps_run": [
+    "preinstall",
+    "install",
+    "postinstall",
+    "prepare",
+    "start"
+  ],
+  "duration_seconds": 9.552,
+  "events": [
+    {
+      "time": "2026-12-27T18:50:11.533438Z",
+      "step": "preinstall",
+      "type": "program",
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:11.541376Z",
+      "step": "preinstall",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:12.356038Z",
+      "step": "preinstall",
+      "type": "program",
+      "target": "/usr/bin/sh",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:12.367291Z",
+      "step": "preinstall",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "project"
+    },
+    {
+      "time": "2026-12-27T18:50:12.709006Z",
+      "step": "install",
+      "type": "program",
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:12.716469Z",
+      "step": "install",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:16.407229Z",
+      "step": "install",
+      "type": "program",
+      "target": "/usr/bin/sh",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:16.589151Z",
+      "step": "install",
+      "type": "file",
+      "target": ".env"
+    },
+    {
+      "time": "2026-12-27T18:50:16.594714Z",
+      "step": "install",
+      "type": "network",
+      "target": "192.0.2.1 port 4444"
+    },
+    {
+      "time": "2026-12-27T18:50:17.181333Z",
+      "step": "postinstall",
+      "type": "program",
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:17.190366Z",
+      "step": "postinstall",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:18.145872Z",
+      "step": "postinstall",
+      "type": "program",
+      "target": "/usr/bin/sh",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:18.157285Z",
+      "step": "postinstall",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "project"
+    },
+    {
+      "time": "2026-12-27T18:50:18.354658Z",
+      "step": "prepare",
+      "type": "program",
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:18.364136Z",
+      "step": "prepare",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:20.019536Z",
+      "step": "prepare",
+      "type": "program",
+      "target": "/usr/bin/sh",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:20.030475Z",
+      "step": "prepare",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "project"
+    },
+    {
+      "time": "2026-12-27T18:50:20.232176Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:20.238822Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:20.882567Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/bin/sh",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:50:20.891945Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "project"
+    }
+  ],
+  "sample_output": {
+    "stdout": "\n> npm-install-script@1.0.0 preinstall\n> node -e \"console.log('preinstall')\"\n\npreinstall\n\nup to date in 2s\n\n> npm-install-script@1.0.0 postinstall\n> node -e \"console.log('postinstall')\"\n\npostinstall\n\n> npm-install-script@1.0.0 prepare\n> node -e \"console.log('prepare')\"\n\nprepare\n\n> npm-install-script@1.0.0 start\n> node -e \"console.log('start')\"\n\nstart\n",
+    "stderr": ""
+  },
+  "untraced": [],
+  "limitations": [
+    "The sample and TrapRoom run as the same user (dev), so a hostile sample can change or delete the trace log or temp files.",
+    "TrapRoom cannot prove the trace log was not changed.",
+    "Only openat, execve, connect and sendto syscalls are traced.",
+    "The container has no network, so only connection tries are recorded.",
+    "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
+    "A nested file: dependency (a file: dependency that has its own file: dependencies) is not traced. A run with one is INCOMPLETE.",
+    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen.",
+    "A local dependency given as a tarball is not traced, so such a run is INCOMPLETE.",
+    "Programs that npm or TrapRoom start are marked source npm; other programs are marked source project. This is a label by order, not a proof of who started what."
+  ]
+}

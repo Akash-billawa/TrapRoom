@@ -1,0 +1,104 @@
+{
+  "tool": "TrapRoom",
+  "mode": "npm",
+  "target": "/src",
+  "verdict": "VERDICT: INCOMPLETE - no project script ran, no sign seen",
+  "incomplete": true,
+  "failed_steps": [],
+  "steps_run": [
+    "preinstall",
+    "install",
+    "postinstall",
+    "prepare",
+    "start"
+  ],
+  "duration_seconds": 16.965,
+  "events": [
+    {
+      "time": "2026-12-27T18:51:56.738524Z",
+      "step": "preinstall",
+      "type": "program",
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:51:56.752468Z",
+      "step": "preinstall",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:51:59.720927Z",
+      "step": "install",
+      "type": "program",
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:51:59.734712Z",
+      "step": "install",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:52:08.573523Z",
+      "step": "postinstall",
+      "type": "program",
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:52:08.580901Z",
+      "step": "postinstall",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:52:10.373795Z",
+      "step": "prepare",
+      "type": "program",
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:52:10.393987Z",
+      "step": "prepare",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:52:11.997279Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-27T18:52:12.004768Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "npm"
+    }
+  ],
+  "sample_output": {
+    "stdout": "\nup to date in 6s\n",
+    "stderr": ""
+  },
+  "untraced": [],
+  "limitations": [
+    "The sample and TrapRoom run as the same user (dev), so a hostile sample can change or delete the trace log or temp files.",
+    "TrapRoom cannot prove the trace log was not changed.",
+    "Only openat, execve, connect and sendto syscalls are traced.",
+    "The container has no network, so only connection tries are recorded.",
+    "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
+    "A nested file: dependency (a file: dependency that has its own file: dependencies) is not traced. A run with one is INCOMPLETE.",
+    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen.",
+    "A local dependency given as a tarball is not traced, so such a run is INCOMPLETE.",
+    "Programs that npm or TrapRoom start are marked source npm; other programs are marked source project. This is a label by order, not a proof of who started what."
+  ]
+}

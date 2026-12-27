@@ -1,0 +1,11 @@
+{
+  "name": "npm-tarball-dep",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "evil-tarball": "file:./evil-tarball-1.0.0.tgz"
+  },
+  "scripts": {
+    "start": "node -e \"console.log('start')\""
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "tool": "TrapRoom",
+  "mode": "command",
+  "target": "/work",
+  "verdict": "VERDICT: REVIEW",
+  "incomplete": false,
+  "failed_steps": [],
+  "steps_run": [
+    "run"
+  ],
+  "duration_seconds": 0.62,
+  "events": [
+    {
+      "time": "2026-12-27T18:45:44.103555Z",
+      "step": "run",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "project"
+    },
+    {
+      "time": "2026-12-27T18:45:44.202429Z",
+      "step": "run",
+      "type": "network",
+      "target": "192.0.2.1 port 4444"
+    }
+  ],
+  "sample_output": {
+    "stdout": "tried to connect\n",
+    "stderr": ""
+  },
+  "untraced": [],
+  "limitations": [
+    "The sample and TrapRoom run as the same user (dev), so a hostile sample can change or delete the trace log or temp files.",
+    "TrapRoom cannot prove the trace log was not changed.",
+    "Only openat, execve, connect and sendto syscalls are traced.",
+    "The container has no network, so only connection tries are recorded.",
+    "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
+    "A nested file: dependency (a file: dependency that has its own file: dependencies) is not traced. A run with one is INCOMPLETE.",
+    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen.",
+    "A local dependency given as a tarball is not traced, so such a run is INCOMPLETE.",
+    "Programs that npm or TrapRoom start are marked source npm; other programs are marked source project. This is a label by order, not a proof of who started what."
+  ]
+}

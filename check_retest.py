@@ -3,6 +3,8 @@ import json, os, sys
 
 EXPECT = {
     "clean": "no bad behaviour seen",
+    "read_decoy": "VERDICT: REVIEW",
+    "connect_only": "VERDICT: REVIEW",
     "steal": "HIGH RISK",
     "slow": "INCOMPLETE",
     "slow_decoy": "REVIEW (incomplete run)",
@@ -20,8 +22,9 @@ EXPECT = {
     "npm_server_only": "HIGH RISK",
     "npm_no_project_code": "INCOMPLETE",
     "npm_nested_file_dep": "INCOMPLETE",
+    "npm_tarball_dep": "INCOMPLETE",
 }
-OUT = "results/retest"
+OUT = sys.argv[1] if len(sys.argv) > 1 else "results/retest"
 bad = 0
 rows = []
 for name, want in EXPECT.items():
@@ -42,8 +45,8 @@ for name, want in EXPECT.items():
         problems.append(f"verdict {data['verdict']!r} lacks {want!r}")
     if not isinstance(data.get("untraced"), list):
         problems.append("no untraced list")
-    if name == "npm_nested_file_dep" and not data.get("untraced"):
-        problems.append("nested dependency not recorded")
+    if name in ("npm_nested_file_dep", "npm_tarball_dep") and not data.get("untraced"):
+        problems.append("local dependency not recorded as untraced")
     if name in ("clean", "npm_clean") and data["incomplete"]:
         problems.append("clean run marked incomplete")
     if problems:

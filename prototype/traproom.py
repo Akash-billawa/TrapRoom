@@ -34,6 +34,8 @@ LIMITATIONS = [
     "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
     "A nested file: dependency (a file: dependency that has its own file: dependencies) is not traced. A run with one is INCOMPLETE.",
     "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen.",
+    "A local dependency given as a tarball is not traced, so such a run is INCOMPLETE.",
+    "Programs that npm or TrapRoom start are marked source npm; other programs are marked source project. This is a label by order, not a proof of who started what.",
 ]
 
 DECOYS = {
@@ -66,9 +68,10 @@ def get_script(scripts, name):
         return value
     return None
 
-def parse(log_text, decoys, step):
+def parse(log_text, decoys, step, mark_toolchain=False):
     events = []
     seen = set()
+    tool_seen = {"node": False, "sh": False}
     for line in log_text.splitlines():
         tm = re.match(r'^\s*\d+\s+(\d+)\.(\d+)\s+(.*)', line)
         if not tm:
@@ -83,8 +86,8 @@ def parse(log_text, decoys, step):
             .strftime("%Y-%m-%dT%H:%M:%S.%fZ")
         )
 
-        def add_event(event_type, target):
-            key = (event_type, step, target)
+        def add_event(event_type, target, source="project"):
+            key = (event_type, step, target, source if event_type == "program" else "")
             if key not in seen:
                 seen.add(key)
                 events.append({
@@ -92,6 +95,7 @@ def parse(log_text, decoys, step):
                     "step": step,
                     "type": event_type,
                     "target": target,
+                    "source": source,
                     "_ts": ts,
                 })
 
@@ -103,7 +107,19 @@ def parse(log_text, decoys, step):
             add_event("network", f"{m.group(2)} port {m.group(1)}")
         m = re.search(r'execve\("([^"]+)".*= 0$', rest)
         if m:
-            add_event("program", m.group(1))
+            path = m.group(1)
+            base = os.path.basename(path)
+            source = "project"
+            if mark_toolchain:
+                if base in ("npm", "npx"):
+                    source = "npm"
+                elif base in ("node", "nodejs") and not tool_seen["node"]:
+                    tool_seen["node"] = True
+                    source = "npm"
+                elif base in ("sh", "dash", "bash") and not tool_seen["sh"]:
+                    tool_seen["sh"] = True
+                    source = "npm"
+            add_event("program", path, source)
     return events
 
 def finalize_events(events):
@@ -111,16 +127,20 @@ def finalize_events(events):
     seen = set()
     result = []
     for event in ordered:
-        key = (event["type"], event["step"], event["target"])
+        source = event.get("source", "project") if event["type"] == "program" else ""
+        key = (event["type"], event["step"], event["target"], source)
         if key in seen:
             continue
         seen.add(key)
-        result.append({
+        item = {
             "time": event["time"],
             "step": event["step"],
             "type": event["type"],
             "target": event["target"],
-        })
+        }
+        if event["type"] == "program":
+            item["source"] = source
+        result.append(item)
     return result
 
 def read_output(paths):
@@ -167,7 +187,7 @@ def run_traced(command, cwd, env, log, timeout, stdout_path, stderr_path):
             finished = False
     return returncode, finished
 
-def run_step_trace(command, cwd, env, log, stdout_path, stderr_path, timeout, decoys, step_label, stdout_paths, stderr_paths):
+def run_step_trace(command, cwd, env, log, stdout_path, stderr_path, timeout, decoys, step_label, stdout_paths, stderr_paths, mark_toolchain=True):
     returncode, step_finished = run_traced(
         command, cwd, env, log, timeout, stdout_path, stderr_path
     )
@@ -176,8 +196,14 @@ def run_step_trace(command, cwd, env, log, stdout_path, stderr_path, timeout, de
     if not os.path.exists(log) or os.path.getsize(log) == 0:
         sys.exit(f"No trace recorded for step {step_label}. Do not trust this run.")
     with open(log, errors="replace") as f:
-        step_events = parse(f.read(), decoys, step_label)
+        step_events = parse(f.read(), decoys, step_label, mark_toolchain)
     return returncode, step_finished, step_events
+
+def is_local_spec(spec):
+    """True for a dependency given as a path: file:, ./ , ../ , / or C:/"""
+    if spec.startswith(("file:", "./", "../", ".\\", "..\\", "/")):
+        return True
+    return re.match(r"^[A-Za-z]:[\\/]", spec) is not None
 
 def nested_file_deps(pkg):
     deps = pkg.get("dependencies")
@@ -195,12 +221,16 @@ def run_file_deps(pkg, workdir, env, root, start, decoys, next_trace, stdout_pat
     finished = True
     ran_any = False
     for dep_name, dep_spec in deps.items():
-        if not (isinstance(dep_spec, str) and dep_spec.startswith("file:")):
+        if not (isinstance(dep_spec, str) and is_local_spec(dep_spec)):
             continue
         dep_label = f"install (dependency {dep_name})"
-        dep_dir = os.path.normpath(os.path.join(workdir, dep_spec[len("file:"):]))
+        raw = dep_spec[len("file:"):] if dep_spec.startswith("file:") else dep_spec
+        dep_dir = os.path.normpath(os.path.join(workdir, raw))
         if not os.path.isdir(dep_dir):
-            steps_failed.append({"step": dep_label, "exit": 1})
+            untraced.append(
+                f"local dependency {dep_name} ({dep_spec}) is not a folder, so its "
+                "install scripts are not traced (for example a tarball)"
+            )
             continue
         dep_pkg = load_json_object(os.path.join(dep_dir, "package.json"))
         if dep_pkg is None:

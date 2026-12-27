@@ -51,6 +51,8 @@ for label, path, want in [
     ("home folder", HOME, "your home folder"),
     ("home parent", os.path.dirname(HOME), "holds your home folder"),
     ("drive root", os.path.splitdrive(HOME)[0] + os.sep, "drive root"),
+    ("home .ssh", os.path.join(HOME, ".ssh"), "inside"),
+    ("outside sample", os.path.abspath("ui"), "inside"),
 ]:
     at, old = fresh()
     at.run()
@@ -71,6 +73,13 @@ at.run()
 out = shown(at)
 check("clean run", "NO BAD BEHAVIOUR SEEN" in out and not at.error,
       out.replace("\n", " | ")[:120])
+check("npm programs hidden", "npm's own programs" in texts(at)
+      and "/usr/local/bin/npm" not in texts(at),
+      texts(at).splitlines()[0] if texts(at) else "no text")
+at.checkbox[0].check()
+at.run()
+check("npm programs shown", "/usr/local/bin/npm" in texts(at),
+      "timeline after tick: " + str(texts(at).count("/usr/local/bin/npm")) + " npm lines")
 restore(old)
 
 # 4. Bad command sample
