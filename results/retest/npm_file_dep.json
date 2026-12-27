@@ -1,0 +1,122 @@
+{
+  "tool": "TrapRoom",
+  "mode": "npm",
+  "target": "/src",
+  "verdict": "VERDICT: HIGH RISK - opened decoy files and tried to connect out",
+  "incomplete": false,
+  "failed_steps": [],
+  "steps_run": [
+    "preinstall",
+    "install",
+    "postinstall",
+    "prepare",
+    "start"
+  ],
+  "duration_seconds": 4.105,
+  "events": [
+    {
+      "time": "2026-12-27T17:24:52.277360Z",
+      "step": "preinstall",
+      "type": "program",
+      "target": "/usr/local/bin/npm"
+    },
+    {
+      "time": "2026-12-27T17:24:52.281843Z",
+      "step": "preinstall",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    },
+    {
+      "time": "2026-12-27T17:24:52.692564Z",
+      "step": "install",
+      "type": "program",
+      "target": "/usr/local/bin/npm"
+    },
+    {
+      "time": "2026-12-27T17:24:52.694995Z",
+      "step": "install",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    },
+    {
+      "time": "2026-12-27T17:24:54.421520Z",
+      "step": "install (dependency evil-local)",
+      "type": "program",
+      "target": "/usr/bin/sh"
+    },
+    {
+      "time": "2026-12-27T17:24:54.427111Z",
+      "step": "install (dependency evil-local)",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    },
+    {
+      "time": "2026-12-27T17:24:54.489737Z",
+      "step": "install (dependency evil-local)",
+      "type": "file",
+      "target": ".env"
+    },
+    {
+      "time": "2026-12-27T17:24:54.491883Z",
+      "step": "install (dependency evil-local)",
+      "type": "network",
+      "target": "192.0.2.1 port 4444"
+    },
+    {
+      "time": "2026-12-27T17:24:55.037234Z",
+      "step": "postinstall",
+      "type": "program",
+      "target": "/usr/local/bin/npm"
+    },
+    {
+      "time": "2026-12-27T17:24:55.039399Z",
+      "step": "postinstall",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    },
+    {
+      "time": "2026-12-27T17:24:55.404063Z",
+      "step": "prepare",
+      "type": "program",
+      "target": "/usr/local/bin/npm"
+    },
+    {
+      "time": "2026-12-27T17:24:55.406872Z",
+      "step": "prepare",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    },
+    {
+      "time": "2026-12-27T17:24:55.871957Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/local/bin/npm"
+    },
+    {
+      "time": "2026-12-27T17:24:55.874999Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    },
+    {
+      "time": "2026-12-27T17:24:56.228844Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/bin/sh"
+    }
+  ],
+  "sample_output": {
+    "stdout": "\nadded 1 package in 1s\n\n> npm-file-dep@1.0.0 start\n> node -e \"console.log('start')\"\n\nstart\n",
+    "stderr": ""
+  },
+  "untraced": [],
+  "limitations": [
+    "The sample and TrapRoom run as the same user (dev), so a hostile sample can change or delete the trace log or temp files.",
+    "TrapRoom cannot prove the trace log was not changed.",
+    "Only openat, execve, connect and sendto syscalls are traced.",
+    "The container has no network, so only connection tries are recorded.",
+    "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
+    "A nested file: dependency (a file: dependency that has its own file: dependencies) is not traced. A run with one is INCOMPLETE.",
+    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen."
+  ]
+}

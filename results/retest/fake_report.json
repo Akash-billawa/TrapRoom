@@ -1,0 +1,46 @@
+{
+  "tool": "TrapRoom",
+  "mode": "command",
+  "target": "/work",
+  "verdict": "VERDICT: HIGH RISK - opened decoy files and tried to connect out",
+  "incomplete": false,
+  "failed_steps": [],
+  "steps_run": [
+    "run"
+  ],
+  "duration_seconds": 0.671,
+  "events": [
+    {
+      "time": "2026-12-27T17:24:12.301517Z",
+      "step": "run",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    },
+    {
+      "time": "2026-12-27T17:24:12.388785Z",
+      "step": "run",
+      "type": "file",
+      "target": ".env"
+    },
+    {
+      "time": "2026-12-27T17:24:12.391467Z",
+      "step": "run",
+      "type": "network",
+      "target": "192.0.2.1 port 4444"
+    }
+  ],
+  "sample_output": {
+    "stdout": "--- TrapRoom report ---\nDecoys opened    : none\nConnection tries : none\nVERDICT: no bad behaviour seen (this does not mean safe)\n",
+    "stderr": ""
+  },
+  "untraced": [],
+  "limitations": [
+    "The sample and TrapRoom run as the same user (dev), so a hostile sample can change or delete the trace log or temp files.",
+    "TrapRoom cannot prove the trace log was not changed.",
+    "Only openat, execve, connect and sendto syscalls are traced.",
+    "The container has no network, so only connection tries are recorded.",
+    "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
+    "A nested file: dependency (a file: dependency that has its own file: dependencies) is not traced. A run with one is INCOMPLETE.",
+    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen."
+  ]
+}

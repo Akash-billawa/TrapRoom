@@ -1,0 +1,92 @@
+{
+  "tool": "TrapRoom",
+  "mode": "npm",
+  "target": "/src",
+  "verdict": "VERDICT: INCOMPLETE - no project script ran, no sign seen",
+  "incomplete": true,
+  "failed_steps": [],
+  "steps_run": [
+    "preinstall",
+    "install",
+    "postinstall",
+    "prepare",
+    "start"
+  ],
+  "duration_seconds": 3.364,
+  "events": [
+    {
+      "time": "2026-12-27T17:25:01.336908Z",
+      "step": "preinstall",
+      "type": "program",
+      "target": "/usr/local/bin/npm"
+    },
+    {
+      "time": "2026-12-27T17:25:01.340708Z",
+      "step": "preinstall",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    },
+    {
+      "time": "2026-12-27T17:25:01.807000Z",
+      "step": "install",
+      "type": "program",
+      "target": "/usr/local/bin/npm"
+    },
+    {
+      "time": "2026-12-27T17:25:01.810874Z",
+      "step": "install",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    },
+    {
+      "time": "2026-12-27T17:25:03.590843Z",
+      "step": "postinstall",
+      "type": "program",
+      "target": "/usr/local/bin/npm"
+    },
+    {
+      "time": "2026-12-27T17:25:03.595128Z",
+      "step": "postinstall",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    },
+    {
+      "time": "2026-12-27T17:25:03.956673Z",
+      "step": "prepare",
+      "type": "program",
+      "target": "/usr/local/bin/npm"
+    },
+    {
+      "time": "2026-12-27T17:25:03.959999Z",
+      "step": "prepare",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    },
+    {
+      "time": "2026-12-27T17:25:04.323072Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/local/bin/npm"
+    },
+    {
+      "time": "2026-12-27T17:25:04.325697Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    }
+  ],
+  "sample_output": {
+    "stdout": "\nup to date in 1s\n",
+    "stderr": ""
+  },
+  "untraced": [],
+  "limitations": [
+    "The sample and TrapRoom run as the same user (dev), so a hostile sample can change or delete the trace log or temp files.",
+    "TrapRoom cannot prove the trace log was not changed.",
+    "Only openat, execve, connect and sendto syscalls are traced.",
+    "The container has no network, so only connection tries are recorded.",
+    "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
+    "A nested file: dependency (a file: dependency that has its own file: dependencies) is not traced. A run with one is INCOMPLETE.",
+    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen."
+  ]
+}

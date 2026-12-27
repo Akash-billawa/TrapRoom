@@ -32,6 +32,8 @@ LIMITATIONS = [
     "Only openat, execve, connect and sendto syscalls are traced.",
     "The container has no network, so only connection tries are recorded.",
     "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
+    "A nested file: dependency (a file: dependency that has its own file: dependencies) is not traced. A run with one is INCOMPLETE.",
+    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen.",
 ]
 
 DECOYS = {
@@ -177,7 +179,16 @@ def run_step_trace(command, cwd, env, log, stdout_path, stderr_path, timeout, de
         step_events = parse(f.read(), decoys, step_label)
     return returncode, step_finished, step_events
 
-def run_file_deps(pkg, workdir, env, root, start, decoys, next_trace, stdout_paths, stderr_paths, events, steps_failed):
+def nested_file_deps(pkg):
+    deps = pkg.get("dependencies")
+    if not isinstance(deps, dict):
+        return []
+    return [
+        name for name, spec in deps.items()
+        if isinstance(spec, str) and spec.startswith("file:")
+    ]
+
+def run_file_deps(pkg, workdir, env, root, start, decoys, next_trace, stdout_paths, stderr_paths, events, steps_failed, untraced):
     deps = pkg.get("dependencies")
     if not isinstance(deps, dict):
         return True, False
@@ -195,6 +206,12 @@ def run_file_deps(pkg, workdir, env, root, start, decoys, next_trace, stdout_pat
         if dep_pkg is None:
             steps_failed.append({"step": dep_label, "exit": 1})
             continue
+        nested = nested_file_deps(dep_pkg)
+        if nested:
+            untraced.append(
+                f"file dependency {dep_name} has a nested file dependency "
+                f"({', '.join(nested)}), whose install scripts are not traced"
+            )
         dep_scripts = dep_pkg.get("scripts") if isinstance(dep_pkg.get("scripts"), dict) else {}
         for hook in DEP_STEPS:
             hook_script = get_script(dep_scripts, hook)
@@ -231,7 +248,7 @@ def run_file_deps(pkg, workdir, env, root, start, decoys, next_trace, stdout_pat
             break
     return finished, ran_any
 
-def build_report(mode, target, verdict_text, incomplete, failed_steps, steps_run, duration_seconds, events, sample_output):
+def build_report(mode, target, verdict_text, incomplete, failed_steps, steps_run, duration_seconds, events, sample_output, untraced):
     return {
         "tool": "TrapRoom",
         "mode": mode,
@@ -243,6 +260,7 @@ def build_report(mode, target, verdict_text, incomplete, failed_steps, steps_run
         "duration_seconds": round(duration_seconds, 3),
         "events": events,
         "sample_output": sample_output,
+        "untraced": list(untraced),
         "limitations": list(LIMITATIONS),
     }
 
@@ -256,7 +274,7 @@ def run(folder, command):
         out_path = os.path.join(root, "stdout.log")
         err_path = os.path.join(root, "stderr.log")
         env = {"PATH": os.environ["PATH"], "HOME": home}  # never pass real variables in
-        _, finished = run_traced(command, folder, env, log, TIMEOUT, out_path, err_path)
+        returncode, finished = run_traced(command, folder, env, log, TIMEOUT, out_path, err_path)
         if not os.path.exists(log) or os.path.getsize(log) == 0:
             sys.exit("No trace recorded. Do not trust this run.")
         with open(log, errors="replace") as f:
@@ -268,10 +286,14 @@ def run(folder, command):
     duration = time.monotonic() - start
     read = [e for e in events if e["type"] == "file"]
     network = [e for e in events if e["type"] == "network"]
-    verdict_text = verdict(read, network, finished)
+    verdict_text = verdict(read, network, finished, returncode)
+    failed_steps = (
+        [] if returncode in (0, None) else [{"step": "run", "exit": returncode}]
+    )
+    incomplete = not (finished and returncode == 0)
     return build_report(
-        "command", folder, verdict_text, not finished, [], ["run"],
-        duration, events, sample_output,
+        "command", folder, verdict_text, incomplete, failed_steps, ["run"],
+        duration, events, sample_output, [],
     )
 
 def run_npm(source_folder):
@@ -292,6 +314,7 @@ def run_npm(source_folder):
 
         steps_run = []
         steps_failed = []
+        untraced = []
         events = []
         stdout_paths = []
         stderr_paths = []
@@ -361,7 +384,7 @@ def run_npm(source_folder):
                 if step_finished and returncode == 0:
                     deps_finished, deps_ran = run_file_deps(
                         pkg, workdir, env, root, start, decoys, next_trace,
-                        stdout_paths, stderr_paths, events, steps_failed,
+                        stdout_paths, stderr_paths, events, steps_failed, untraced,
                     )
                     if deps_ran:
                         ran_project = True
@@ -383,30 +406,37 @@ def run_npm(source_folder):
     events = finalize_events(events)
     read = [e for e in events if e["type"] == "file"]
     network = [e for e in events if e["type"] == "network"]
-    verdict_text = npm_verdict(read, network, finished, steps_failed, ran_project)
-    incomplete = not (finished and not steps_failed and ran_project)
+    verdict_text = npm_verdict(read, network, finished, steps_failed, ran_project, untraced)
+    incomplete = not (finished and not steps_failed and not untraced and ran_project)
     return build_report(
         "npm", source_folder, verdict_text, incomplete, steps_failed, steps_run,
-        duration, events, sample_output,
+        duration, events, sample_output, untraced,
     )
 
-def verdict(read, network, finished):
+def verdict(read, network, finished, returncode):
     signs = bool(read) + bool(network)
-    if finished:
+    if finished and returncode == 0:
         if signs == 2:
             return "VERDICT: HIGH RISK - opened decoy files and tried to connect out"
         if signs == 1:
             return "VERDICT: REVIEW"
         return "VERDICT: no bad behaviour seen (this does not mean safe)"
+    if not finished:
+        if signs == 2:
+            return "VERDICT: HIGH RISK (incomplete run) - two signs seen, time ran out"
+        if signs == 1:
+            return "VERDICT: REVIEW (incomplete run) - one sign seen, time ran out"
+        return "VERDICT: INCOMPLETE - time ran out, no sign seen"
+    reason = f"the command exited with code {returncode}"
     if signs == 2:
-        return "VERDICT: HIGH RISK (incomplete run) - two signs seen, time ran out"
+        return f"VERDICT: HIGH RISK (incomplete run) - two signs seen; {reason}"
     if signs == 1:
-        return "VERDICT: REVIEW (incomplete run) - one sign seen, time ran out"
-    return "VERDICT: INCOMPLETE - time ran out, no sign seen"
+        return f"VERDICT: REVIEW (incomplete run) - one sign seen; {reason}"
+    return f"VERDICT: INCOMPLETE - {reason}, no sign seen"
 
-def npm_verdict(read, network, finished, steps_failed, ran_project):
+def npm_verdict(read, network, finished, steps_failed, ran_project, untraced):
     signs = bool(read) + bool(network)
-    if finished and not steps_failed and ran_project:
+    if finished and not steps_failed and not untraced and ran_project:
         if signs == 2:
             return "VERDICT: HIGH RISK - opened decoy files and tried to connect out"
         if signs == 1:
@@ -416,6 +446,8 @@ def npm_verdict(read, network, finished, steps_failed, ran_project):
         reason = "time ran out"
     elif steps_failed:
         reason = f"step {steps_failed[0]['step']} failed"
+    elif untraced:
+        reason = f"not all run: {untraced[0]}"
     else:
         reason = "no project script ran"
     if signs == 2:

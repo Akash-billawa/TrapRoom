@@ -1,0 +1,39 @@
+{
+  "tool": "TrapRoom",
+  "mode": "command",
+  "target": "/work",
+  "verdict": "VERDICT: INCOMPLETE - the command exited with code 3, no sign seen",
+  "incomplete": true,
+  "failed_steps": [
+    {
+      "step": "run",
+      "exit": 3
+    }
+  ],
+  "steps_run": [
+    "run"
+  ],
+  "duration_seconds": 0.117,
+  "events": [
+    {
+      "time": "2026-12-27T17:24:13.726727Z",
+      "step": "run",
+      "type": "program",
+      "target": "/usr/local/bin/node"
+    }
+  ],
+  "sample_output": {
+    "stdout": "",
+    "stderr": "sample failed: the job did not finish\n"
+  },
+  "untraced": [],
+  "limitations": [
+    "The sample and TrapRoom run as the same user (dev), so a hostile sample can change or delete the trace log or temp files.",
+    "TrapRoom cannot prove the trace log was not changed.",
+    "Only openat, execve, connect and sendto syscalls are traced.",
+    "The container has no network, so only connection tries are recorded.",
+    "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
+    "A nested file: dependency (a file: dependency that has its own file: dependencies) is not traced. A run with one is INCOMPLETE.",
+    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen."
+  ]
+}

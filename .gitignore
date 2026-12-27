@@ -1,0 +1,5 @@
+.venv/
+.chrome-tmp/
+*.log
+stub_docker.*
+__pycache__/

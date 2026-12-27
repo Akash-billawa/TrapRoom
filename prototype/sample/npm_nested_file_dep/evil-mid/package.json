@@ -1,0 +1,7 @@
+{
+  "name": "evil-mid",
+  "version": "1.0.0",
+  "dependencies": {
+    "evil-inner": "file:../evil-inner"
+  }
+}
