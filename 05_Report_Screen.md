@@ -8,30 +8,35 @@ project code on the host.
 
 ```
 +------------------------------------------------+
-| TrapRoom                                       |
+|                   TrapRoom                     |
 | Run a sample in the sandbox and read what it did.
-+------------------------------------------------+
 | What do you run?  (npm project / command)      |
++------------------------------------------------+
 | Folder to mount (read only)                    |
-| Command (command mode only)                    |
+| Command  (only in command mode)                |
 | [ Run in TrapRoom ]                            |
 +------------------------------------------------+
 | HIGH RISK                                      |
-| VERDICT: HIGH RISK - opened decoy files and    |
-| tried to connect out                           |
-| Decoy files 1 | Connections 1 | Project progs 1| Seconds 0.824
-| npm's own programs: 3. They are hidden...      |
+| Opened decoy files and tried to connect out.   |
+| Decoy files 1 | Connections 1 | Project progs 1| Seconds 1.2
 | o Show npm's own programs in the timeline      |
 +------------------------------------------------+
 | Timeline                                       |
-| 18:28:56  run  program  /usr/local/bin/node    |
-| 18:28:56  run  file     .env                   |
-| 18:28:56  run  network  192.0.2.1 port 4444    |
+| Time     | Step | Type    | Target             |
+| +0.00 s  | run  | program | /usr/local/bin/node|
+| +0.55 s  | run  | file    | .env               |
+| +0.57 s  | run  | network | 192.0.2.1 port 4444|
 +------------------------------------------------+
 | > Show evidence   > What this means             |
 | [ Download report (JSON) ]                      |
 +------------------------------------------------+
 ```
+
+The mode choice sits outside the form, so the Command box appears and
+disappears as you switch. The verdict appears once: a coloured box with fixed
+words, then one plain line (`This does not mean safe.` for a clean run). Time
+is shown as seconds after the first event, not as a UTC stamp. The page
+content is centred, and the Streamlit toolbar is reduced.
 
 Screenshots: `results/ui_page.png` (clean npm sample),
 `results/ui_page_npm_clean.png` (project programs split),

@@ -3,14 +3,21 @@ import asyncio, base64, json, subprocess, sys, time, urllib.request
 
 import websockets
 
-FORM_JS = """
+MODE_JS = """
 (() => {
-  const mode = MODE, folder = FOLDER, command = COMMAND;
+  const mode = MODE;
   if (mode) {
     const label = [...document.querySelectorAll('label')]
       .find(x => x.innerText.trim() === mode);
     if (label) label.click();
   }
+  return 'mode set';
+})()
+"""
+
+FORM_JS = """
+(() => {
+  const folder = FOLDER, command = COMMAND;
   const put = (el, v) => {
     const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,
       'value').set;
@@ -79,8 +86,10 @@ async def main():
             await send("Runtime.enable")
             await asyncio.sleep(12)
             await send("Runtime.evaluate", returnJsonValue=True,
-                       expression=FORM_JS.replace("MODE", json.dumps(MODE))
-                       .replace("FOLDER", json.dumps(FOLDER))
+                       expression=MODE_JS.replace("MODE", json.dumps(MODE)))
+            await asyncio.sleep(3)
+            await send("Runtime.evaluate", returnJsonValue=True,
+                       expression=FORM_JS.replace("FOLDER", json.dumps(FOLDER))
                        .replace("COMMAND", json.dumps(COMMAND)))
             await asyncio.sleep(3)
             clicked = await send("Runtime.evaluate", returnJsonValue=True,

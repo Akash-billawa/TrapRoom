@@ -11,7 +11,12 @@ fails = []
 
 
 def texts(at):
-    return "\n".join(element.value for element in at.text)
+    parts = [element.value for element in at.text]
+    for element in at.dataframe:
+        frame = element.value
+        for row in frame.itertuples(index=False):
+            parts.append("  ".join(str(cell) for cell in row))
+    return "\n".join(parts)
 
 
 def shown(at):
@@ -44,6 +49,17 @@ def restore(old):
 at, old = fresh()
 at.run()
 check("load", not at.exception, "no exception, shows: " + shown(at).strip()[:80])
+check("npm mode has one box", len(at.text_input) == 1,
+      str(len(at.text_input)) + " text inputs in npm mode")
+restore(old)
+
+# 1b. Command box only in command mode
+at, old = fresh()
+at.run()
+at.radio[0].set_value("command")
+at.run()
+check("command mode has two boxes", len(at.text_input) == 2,
+      str(len(at.text_input)) + " text inputs in command mode")
 restore(old)
 
 # 2. Refused paths
@@ -73,9 +89,16 @@ at.run()
 out = shown(at)
 check("clean run", "NO BAD BEHAVIOUR SEEN" in out and not at.error,
       out.replace("\n", " | ")[:120])
+check("clean line kept", "This does not mean safe." in texts(at), texts(at)[:80])
+check("verdict shown once", texts(at).count("VERDICT:") == 0,
+      "old verdict line removed")
 check("npm programs hidden", "npm's own programs" in texts(at)
       and "/usr/local/bin/npm" not in texts(at),
       texts(at).splitlines()[0] if texts(at) else "no text")
+check("timeline has plus times", "+0.00 s" in texts(at), "found +0.00 s")
+check("timeline table", len(at.dataframe) == 1
+      and list(at.dataframe[0].value.columns) == ["Time", "Step", "Type", "Target"],
+      "columns: " + str(list(at.dataframe[0].value.columns)) if len(at.dataframe) else "no table")
 at.checkbox[0].check()
 at.run()
 check("npm programs shown", "/usr/local/bin/npm" in texts(at),
@@ -86,6 +109,7 @@ restore(old)
 at, old = fresh()
 at.run()
 at.radio[0].set_value("command")
+at.run()
 at.text_input[0].set_value(SAMPLE)
 at.text_input[1].set_value("node steal.js")
 at.button[0].click()
@@ -93,9 +117,22 @@ at.run()
 out = shown(at)
 check("bad run", "HIGH RISK" in out and "192.0.2.1 port 4444" in out,
       out.replace("\n", " | ")[:160])
+check("bad line", "Opened decoy files and tried to connect out." in texts(at),
+      texts(at)[:80])
 restore(old)
 
-# 5. Docker error
+# 5. Duration has one decimal
+at, old = fresh()
+at.run()
+at.text_input[0].set_value(os.path.join(SAMPLE, "npm_clean"))
+at.button[0].click()
+at.run()
+seconds = [m.value for m in at.metric if m.label == "Seconds"]
+check("duration one decimal", bool(seconds) and len(seconds[0].split(".")[-1]) == 1,
+      "Seconds metric: " + str(seconds))
+restore(old)
+
+# 6. Docker error
 at, old = fresh(TRAPROOM_IMAGE="traproom:no-such-image")
 at.run()
 at.text_input[0].set_value(os.path.join(SAMPLE, "npm_clean"))
@@ -106,10 +143,11 @@ check("docker error", "INCOMPLETE" in out and "Docker stopped with code" in out,
       out.replace("\n", " | ")[:160])
 restore(old)
 
-# 6. Host timeout
+# 7. Host timeout
 at, old = fresh(TRAPROOM_HOST_TIMEOUT="2")
 at.run()
 at.radio[0].set_value("command")
+at.run()
 at.text_input[0].set_value(SAMPLE)
 at.text_input[1].set_value("node slow.js")
 at.button[0].click()
@@ -119,7 +157,7 @@ check("host timeout", "INCOMPLETE" in out and "did not answer in time" in out,
       out.replace("\n", " | ")[:160])
 restore(old)
 
-# 7. Invalid JSON from the container
+# 8. Invalid JSON from the container
 stub = os.path.abspath("stub_docker.py").replace("\\", "/")
 with open(stub, "w") as f:
     f.write("print('this is not json')\n")
@@ -134,6 +172,7 @@ out = shown(at)
 check("invalid json", "INCOMPLETE" in out and "valid JSON" in out,
       out.replace("\n", " | ")[:160])
 restore(old)
+os.remove(stub)
 
 print("\nFAILURES: " + str(len(fails)) + (" -> " + ", ".join(fails) if fails else ""))
 sys.exit(1 if fails else 0)

@@ -4,11 +4,13 @@ The page starts the sandbox container and reads its JSON report.
 It never runs project code on the host.
 It shows sample text as plain text only.
 """
+import datetime
 import json
 import os
 import shlex
 import subprocess
 
+import pandas as pd
 import streamlit as st
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -138,13 +140,36 @@ def verdict_label(verdict):
     return "UNKNOWN", "warning"
 
 
-def event_line(event):
-    return "  ".join([
-        cut(event.get("time"), 40),
-        cut(event.get("step"), 60),
-        cut(event.get("type"), 20),
-        cut(event.get("target"), 200),
-    ])
+def seconds_offsets(events):
+    """Turn event times into seconds after the first event."""
+    stamps = []
+    for event in events:
+        try:
+            raw = str(event.get("time", "")).replace("Z", "+00:00")
+            stamps.append(datetime.datetime.fromisoformat(raw))
+        except ValueError:
+            stamps.append(None)
+    known = [stamp for stamp in stamps if stamp is not None]
+    base = min(known) if known else None
+    result = []
+    for stamp in stamps:
+        if stamp is None or base is None:
+            result.append("")
+        else:
+            result.append("+{0:.2f} s".format((stamp - base).total_seconds()))
+    return result
+
+
+def reason_line(report):
+    """The verdict without its label, so the box is not repeated."""
+    text = cut(report.get("verdict"), 500)
+    if text.startswith("VERDICT: "):
+        text = text[len("VERDICT: "):]
+    for word in ("INCOMPLETE - ", "INCOMPLETE "):
+        if text.startswith(word):
+            text = text[len(word):]
+            break
+    return text
 
 
 def show_report(report, raw_json):
@@ -155,7 +180,14 @@ def show_report(report, raw_json):
         st.warning(label)
     else:
         st.info(label)
-    st.text(cut(report.get("verdict"), 500))
+    if label == "HIGH RISK":
+        st.text("Opened decoy files and tried to connect out.")
+    elif label == "REVIEW":
+        st.text("One sign was seen.")
+    elif label == "INCOMPLETE":
+        st.text(reason_line(report))
+    else:
+        st.text("This does not mean safe.")
 
     events = report.get("events") or []
     files = sum(1 for e in events if e.get("type") == "file")
@@ -166,11 +198,15 @@ def show_report(report, raw_json):
     progs = sum(
         1 for e in events if e.get("type") == "program" and e.get("source") != "npm"
     )
+    try:
+        seconds = float(report.get("duration_seconds") or 0)
+    except (TypeError, ValueError):
+        seconds = 0.0
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Decoy files", files)
     c2.metric("Connections", nets)
     c3.metric("Project programs", progs)
-    c4.metric("Seconds", report.get("duration_seconds"))
+    c4.metric("Seconds", "{0:.1f}".format(seconds))
     if npm_progs:
         st.text(
             "npm's own programs: " + str(npm_progs)
@@ -189,8 +225,20 @@ def show_report(report, raw_json):
     st.subheader("Timeline")
     if not visible:
         st.text("No event was seen.")
-    for event in visible[:MAX_TIMELINE]:
-        st.text(event_line(event))
+    offsets = seconds_offsets(visible)
+    rows = []
+    for event, offset in zip(visible[:MAX_TIMELINE], offsets[:MAX_TIMELINE]):
+        rows.append({
+            "Time": offset,
+            "Step": cut(event.get("step"), 60),
+            "Type": cut(event.get("type"), 20),
+            "Target": cut(event.get("target"), 200),
+        })
+    if rows:
+        st.dataframe(
+            pd.DataFrame(rows, columns=["Time", "Step", "Type", "Target"]),
+            hide_index=True, use_container_width=True,
+        )
     if len(visible) > MAX_TIMELINE:
         st.text("More events follow. Download the report to see all.")
 
@@ -228,6 +276,11 @@ def show_report(report, raw_json):
 
 def main():
     st.set_page_config(page_title="TrapRoom", layout="centered")
+    st.markdown(
+        "<style>.block-container{max-width: 880px; margin: 0 auto;}"
+        " h1{text-align: center;}</style>",
+        unsafe_allow_html=True,
+    )
     if not check_loopback():
         st.error("TrapRoom only serves on 127.0.0.1. Stop the server and start it again.")
         st.stop()
@@ -236,10 +289,12 @@ def main():
     st.text("Run a sample in the sandbox and read what it did.")
 
     default_folder = os.path.join(SAMPLE_DIR, "npm_clean")
+    mode_label = st.radio("What do you run?", ["npm project", "command"])
     with st.form("run"):
-        mode_label = st.radio("What do you run?", ["npm project", "command"])
         folder = st.text_input("Folder to mount (read only)", value=default_folder)
-        command = st.text_input("Command (command mode only)", value="node index.js")
+        command = "node index.js"
+        if mode_label == "command":
+            command = st.text_input("Command", value="node index.js")
         submitted = st.form_submit_button("Run in TrapRoom")
 
     if submitted:
