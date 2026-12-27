@@ -1,6 +1,6 @@
 """TrapRoom prototype: run a command against decoy files and report what it touched.
 Linux only. Needs strace. Use ONLY with harmless samples you wrote yourself."""
-import os, re, subprocess, sys, tempfile
+import os, re, signal, subprocess, sys, tempfile
 
 DECOYS = {
     ".env": "API_KEY=FAKE-TRAPROOM-0001\n",
@@ -39,17 +39,38 @@ def run(folder, command):
         decoys = make_decoys(home)
         log = os.path.join(home, "trace.log")
         env = {"PATH": os.environ["PATH"], "HOME": home}  # never pass real variables in
+        proc = subprocess.Popen(
+            ["strace", "-f", "-qq", "-s", "200", "-e",
+             "trace=openat,execve,connect,sendto", "-o", log] + command,
+            cwd=folder, env=env, start_new_session=True)
         try:
-            subprocess.run(["strace", "-f", "-qq", "-s", "200", "-e",
-                            "trace=openat,execve,connect,sendto", "-o", log] + command,
-                           cwd=folder, env=env, timeout=60)
+            proc.wait(timeout=60)
             finished = True
         except subprocess.TimeoutExpired:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait()
             finished = False
         if not os.path.exists(log) or os.path.getsize(log) == 0:
             sys.exit("No trace recorded. Do not trust this run.")
         with open(log, errors="replace") as f:
             return parse(f.read(), decoys) + (finished,)
+
+def verdict(read, network, finished):
+    signs = bool(read) + bool(network)
+    if finished:
+        if signs == 2:
+            return "VERDICT: HIGH RISK - opened decoy files and tried to connect out"
+        if signs == 1:
+            return "VERDICT: REVIEW"
+        return "VERDICT: no bad behaviour seen (this does not mean safe)"
+    if signs == 2:
+        return "VERDICT: HIGH RISK (incomplete run) - two signs seen, time ran out"
+    if signs == 1:
+        return "VERDICT: REVIEW (incomplete run) - one sign seen, time ran out"
+    return "VERDICT: INCOMPLETE - time ran out, no sign seen"
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
@@ -61,9 +82,4 @@ if __name__ == "__main__":
     print("Connection tries :", network or "none")
     if not finished:
         print("Stopped after 60 seconds, so the run is incomplete.")
-    if read and network:
-        print("VERDICT: HIGH RISK - opened decoy files and tried to connect out")
-    elif read or network:
-        print("VERDICT: REVIEW")
-    else:
-        print("VERDICT: no bad behaviour seen (this does not mean safe)")
+    print(verdict(read, network, finished))
