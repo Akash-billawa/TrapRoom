@@ -1,32 +1,39 @@
-"""Take a screenshot of the running page with Chrome DevTools. Clicks Run first."""
+"""Take a screenshot of the running page with Chrome DevTools. Clicks Run first.
+
+Args: OUT [MODE] [FOLDER] [COMMAND]
+  npm mode:      FOLDER is the sample folder to pick.
+  command mode:  FOLDER is the folder dropdown value; COMMAND is the command value.
+"""
 import asyncio, base64, json, subprocess, sys, time, urllib.request
 
 import websockets
 
 MODE_JS = """
 (() => {
-  const mode = MODE;
-  if (mode) {
-    const label = [...document.querySelectorAll('label')]
-      .find(x => x.innerText.trim() === mode);
-    if (label) label.click();
-  }
+  const label = [...document.querySelectorAll('label')]
+    .find(x => x.innerText.trim() === MODE);
+  if (label) label.click();
   return 'mode set';
 })()
 """
 
-FORM_JS = """
+RECT_JS = """
 (() => {
-  const want = CHOICE;
-  if (!want) return 'keep default';
-  const box = document.querySelector('div[data-testid="stSelectbox"] input');
-  if (!box) return 'no dropdown';
-  box.focus();
-  box.click();
-  const opts = [...document.querySelectorAll('[role="option"]')];
-  const hit = opts.find(o => o.innerText.trim() === want);
-  if (hit) { hit.click(); return 'picked ' + want; }
-  return 'option not found';
+  const boxes = [...document.querySelectorAll('div[data-testid="stSelectbox"] input')];
+  const box = boxes[INDEX];
+  if (!box) return '';
+  box.scrollIntoView({block: 'center'});
+  const r = box.getBoundingClientRect();
+  return JSON.stringify({x: r.left + r.width / 2, y: r.top + r.height / 2});
+})()
+"""
+
+OPTION_JS = """
+(() => {
+  const all = [...document.querySelectorAll('[role="option"]')];
+  const hit = all.find(o => o.innerText.trim() === WANT);
+  if (hit) { hit.click(); return 'picked ' + WANT; }
+  return 'option not found: ' + WANT + ' (options: ' + all.map(o => o.innerText.trim()).join(' | ') + ')';
 })()
 """
 
@@ -60,6 +67,7 @@ async def main():
         f"--user-data-dir=C:\\TrapRoom\\.chrome-tmp", URL,
     ])
     try:
+        targets = []
         for _ in range(40):
             try:
                 targets = http("/json")
@@ -81,22 +89,40 @@ async def main():
                     if msg.get("id") == counter:
                         return msg
 
+            async def evaluate(js):
+                done = await send("Runtime.evaluate", returnJsonValue=True, expression=js)
+                return done.get("result", {}).get("result", {}).get("value")
+
+            async def pick(index, want):
+                if not want:
+                    return
+                spot = await evaluate(RECT_JS.replace("INDEX", json.dumps(index)))
+                if spot:
+                    point = json.loads(spot)
+                    for kind in ("mousePressed", "mouseReleased"):
+                        await send("Input.dispatchMouseEvent", type=kind, x=point["x"], y=point["y"],
+                                   button="left", clickCount=1)
+                    await asyncio.sleep(1.5)
+                    print("open", index, ": clicked box")
+                else:
+                    print("open", index, ": no dropdown")
+                print("pick", index, ":", await evaluate(OPTION_JS.replace("WANT", json.dumps(want))))
+                await asyncio.sleep(4)
+
             await send("Page.enable")
             await send("Runtime.enable")
             await asyncio.sleep(12)
-            await send("Runtime.evaluate", returnJsonValue=True,
-                       expression=MODE_JS.replace("MODE", json.dumps(MODE)))
-            await asyncio.sleep(3)
-            await send("Runtime.evaluate", returnJsonValue=True,
-                       expression=FORM_JS.replace("CHOICE", json.dumps(FOLDER or COMMAND)))
-            await asyncio.sleep(3)
-            clicked = await send("Runtime.evaluate", returnJsonValue=True,
-                                 expression=CLICK_JS)
-            print("click:", clicked.get("result", {}).get("result", {}).get("value"))
+            if MODE:
+                print("mode:", await evaluate(MODE_JS.replace("MODE", json.dumps(MODE))))
+                await asyncio.sleep(4)
+            if MODE == "command":
+                await pick(0, FOLDER)
+                await pick(1, COMMAND)
+            else:
+                await pick(0, FOLDER)
+            print("click:", await evaluate(CLICK_JS))
             await asyncio.sleep(25)
-            body = await send("Runtime.evaluate", returnJsonValue=True,
-                               expression="document.body.innerText.slice(0, 600)")
-            print("page text:", body.get("result", {}).get("result", {}).get("value"))
+            print("page text:", (await evaluate("document.body.innerText.slice(0, 600)") or "")[:600])
             shot = await send("Page.captureScreenshot", format="png", captureBeyondViewport=True)
             data = shot["result"]["data"]
             with open(OUT, "wb") as f:

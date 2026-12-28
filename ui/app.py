@@ -25,6 +25,8 @@ STDERR_LINES = 6
 STDERR_LIMIT = 800
 DEFAULT_NPM = "interview_task"
 DEFAULT_COMMAND_FILE = "clean.js"
+CUSTOM_COMMAND = "Custom command"
+SAMPLE_FOLDER = "sample"
 
 DOCKER_FLAGS = [
     "--rm",
@@ -73,6 +75,13 @@ def bad_path_reason(raw):
     return None
 
 
+def inside_folder(real, limit):
+    """True when the real path is the limit folder or inside it."""
+    low = os.path.normcase(real)
+    own = os.path.normcase(limit)
+    return low == own or low.startswith(own + os.sep)
+
+
 def sample_choices(mode, root=None):
     """Short names for the dropdown. Skip links that leave the sample folder."""
     base = os.path.realpath(root or SAMPLE_DIR)
@@ -82,28 +91,78 @@ def sample_choices(mode, root=None):
         entries = sorted(os.listdir(base), key=str.lower)
     except OSError:
         return []
-    own = os.path.normcase(base)
     names = []
     for name in entries:
         if name.startswith("."):
             continue
         full = os.path.join(base, name)
-        real = os.path.realpath(full)
-        low = os.path.normcase(real)
-        if low != own and not low.startswith(own + os.sep):
+        if not inside_folder(os.path.realpath(full), base):
             continue
         if mode == "npm":
             pkg = os.path.join(full, "package.json")
             if not os.path.isdir(full) or not os.path.isfile(pkg):
                 continue
-            pkg_real = os.path.normcase(os.path.realpath(pkg))
-            if not pkg_real.startswith(own + os.sep):
+            if not inside_folder(os.path.realpath(pkg), base):
                 continue
             names.append(name)
         else:
             if os.path.isfile(full) and name.lower().endswith(".js"):
                 names.append(name)
     return names
+
+
+def sample_folders(root=None):
+    """Folder dropdown: "sample" plus the folders directly inside it."""
+    base = os.path.realpath(root or SAMPLE_DIR)
+    names = [SAMPLE_FOLDER]
+    if not os.path.isdir(base):
+        return names
+    try:
+        entries = sorted(os.listdir(base), key=str.lower)
+    except OSError:
+        return names
+    for name in entries:
+        if name.startswith(".") or name == SAMPLE_FOLDER:
+            continue
+        full = os.path.join(base, name)
+        if not os.path.isdir(full):
+            continue
+        if not inside_folder(os.path.realpath(full), base):
+            continue
+        names.append(name)
+    return names
+
+
+def js_choices(folder):
+    """Script names directly in a folder. Links that leave the sample folder are skipped."""
+    if not os.path.isdir(folder):
+        return []
+    try:
+        entries = sorted(os.listdir(folder), key=str.lower)
+    except OSError:
+        return []
+    names = []
+    for name in entries:
+        if name.startswith(".") or not name.lower().endswith(".js"):
+            continue
+        full = os.path.join(folder, name)
+        if not os.path.isfile(full):
+            continue
+        if not inside_folder(os.path.realpath(full), SAMPLE_ROOT):
+            continue
+        names.append(name)
+    return names
+
+
+def command_reason(command_text):
+    """Why a command text must not run, or None when it is allowed."""
+    try:
+        words = shlex.split(command_text, posix=True)
+    except ValueError:
+        return "The command has a quote that is not closed."
+    if not words:
+        return "Give a command to run."
+    return None
 
 
 def missing_local_file(folder, command_text):
@@ -153,7 +212,11 @@ def run_container(mode, folder, command_text):
     except OSError as err:
         return "", "TrapRoom could not start Docker: " + str(err), False
     if done.returncode != 0:
-        return done.stdout, "Docker stopped with code " + str(done.returncode) + ".", False
+        text = "Docker stopped with code " + str(done.returncode) + "."
+        rows = [row for row in (done.stderr or "").splitlines() if row.strip()]
+        if rows:
+            text += "\n" + cut("\n".join(rows[-3:]), 600)
+        return done.stdout, text, False
     return done.stdout, None, False
 
 
@@ -376,30 +439,58 @@ def main():
     st.title("TrapRoom")
     st.text("Run a sample in the sandbox and read what it did.")
 
-    mode_label = st.radio("What do you run?", ["npm project", "command"])
+    mode_label = st.radio("What do you run?", ["npm project", "command"], key="mode")
     mode = "npm" if mode_label == "npm project" else "command"
-    choices = sample_choices(mode)
     folder = None
     command = ""
-    with st.form("run"):
-        if choices:
-            default = DEFAULT_NPM if mode == "npm" else DEFAULT_COMMAND_FILE
-            index = choices.index(default) if default in choices else 0
-            if mode == "npm":
-                picked = st.selectbox("Sample folder", choices, index=index)
-                folder = os.path.join(SAMPLE_DIR, picked)
-            else:
-                picked = st.selectbox("Script file (runs node <file>)", choices, index=index)
-                folder = SAMPLE_DIR
-                command = "node " + picked
+    picked = ""
+    can_run = False
+    if mode == "npm":
+        projects = sample_choices("npm")
+        if projects:
+            default = DEFAULT_NPM if DEFAULT_NPM in projects else projects[0]
+            picked = st.selectbox("Sample folder", projects,
+                                  index=projects.index(default), key="npm_folder")
+            folder = os.path.join(SAMPLE_DIR, picked)
+            can_run = True
         else:
             st.text("No sample found in prototype/sample.")
-        submitted = st.form_submit_button(
-            "Run in TrapRoom", disabled=not choices
-        )
+    else:
+        folders = sample_folders()
+        picked_folder = st.selectbox("Folder", folders, index=0, key="cmd_folder")
+        folder = (SAMPLE_DIR if picked_folder == SAMPLE_FOLDER
+                  else os.path.join(SAMPLE_DIR, picked_folder))
+        if st.session_state.get("_cmd_folder_seen") != folder:
+            st.session_state["_cmd_folder_seen"] = folder
+            st.session_state.pop("cmd_choice", None)
+            st.session_state.pop("cmd_custom", None)
+        scripts = js_choices(folder)
+        options = ["node " + name for name in scripts] + [CUSTOM_COMMAND]
+        default_cmd = "node " + DEFAULT_COMMAND_FILE
+        default_index = options.index(default_cmd) if default_cmd in options else 0
+        picked = st.selectbox("Command", options, index=default_index, key="cmd_choice")
+        if picked == CUSTOM_COMMAND:
+            command = st.text_input("Custom command", key="cmd_custom",
+                                    placeholder="node clean.js").strip()
+        else:
+            command = picked
+        can_run = True
+
+    # A new pick makes the old result stale. Clear it so the page never shows
+    # a report for another folder or command.
+    sig = (mode, folder, picked, command if picked == CUSTOM_COMMAND else "")
+    if st.session_state.get("pick_sig") != sig:
+        st.session_state["pick_sig"] = sig
+        st.session_state["result"] = None
+        st.session_state["error"] = None
+        st.session_state["timed_out"] = False
+
+    submitted = st.button("Run in TrapRoom", disabled=not can_run)
 
     if submitted and folder:
-        reason = bad_path_reason(folder)
+        reason = command_reason(command) if mode == "command" else None
+        if reason is None:
+            reason = bad_path_reason(folder)
         missing = None if reason else missing_local_file(folder, command)
         if missing:
             reason = ("File not found: " + missing + " is not in "

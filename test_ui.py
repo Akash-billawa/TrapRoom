@@ -69,7 +69,7 @@ def pick(at, name):
     return False
 
 
-# 1. Page loads with no run. Folder is a dropdown, not a text box.
+# 1. Page loads with no run. npm folder is a dropdown, not a text box.
 at, old = fresh()
 at.run()
 check("load", not at.exception, "no exception, shows: " + shown(at).strip()[:80])
@@ -84,20 +84,50 @@ check("npm lists projects with package.json",
       "options: " + ", ".join(opts))
 restore(old)
 
-# 1b. Command mode: one dropdown of .js files, default clean.js
+# 1b. Command mode: folder dropdown and command dropdown, no text box yet
 at, old = fresh()
 at.run()
 at.radio[0].set_value("command")
 at.run()
-check("command mode has one dropdown", len(at.selectbox) == 1 and len(at.text_input) == 0,
+check("command mode has two dropdowns",
+      len(at.selectbox) == 2 and len(at.text_input) == 0,
       str(len(at.selectbox)) + " dropdowns, " + str(len(at.text_input)) + " text inputs")
-check("command default is clean.js", at.selectbox[0].value == "clean.js",
+check("command folder default is sample", at.selectbox[0].value == "sample",
       str(at.selectbox[0].value))
-cmd_opts = list(at.selectbox[0].options)
-check("command lists only .js files directly in sample",
-      "clean.js" in cmd_opts and "fail.js" in cmd_opts and "npm_clean" not in cmd_opts
-      and all(o.endswith(".js") and "/" not in o for o in cmd_opts),
+folder_opts = list(at.selectbox[0].options)
+check("command lists sample and its folders",
+      "sample" in folder_opts and "interview_task" in folder_opts
+      and "npm_clean" in folder_opts
+      and not any(o.endswith(".js") for o in folder_opts),
+      "options: " + ", ".join(folder_opts))
+check("command default is node clean.js", at.selectbox[1].value == "node clean.js",
+      str(at.selectbox[1].value))
+cmd_opts = list(at.selectbox[1].options)
+check("command lists node <file> plus Custom command",
+      "node clean.js" in cmd_opts and "node fail.js" in cmd_opts
+      and "Custom command" in cmd_opts
+      and all(o == "Custom command" or (o.startswith("node ") and o.endswith(".js")
+                                          and "/" not in o) for o in cmd_opts)
+      and not any(o == "node npm_clean" for o in cmd_opts),
       "options: " + ", ".join(cmd_opts))
+restore(old)
+
+# 1b2. A folder change updates the command dropdown
+at, old = fresh()
+at.run()
+at.radio[0].set_value("command")
+at.run()
+pick(at, "npm_server_only")
+at.run()
+check("folder change updates command options",
+      list(at.selectbox[1].options) == ["node server.js", "Custom command"],
+      "options: " + ", ".join(at.selectbox[1].options))
+check("folder change picks the file in that folder", at.selectbox[1].value == "node server.js",
+      str(at.selectbox[1].value))
+pick(at, "sample")
+at.run()
+check("folder back to sample restores clean.js", at.selectbox[1].value == "node clean.js",
+      str(at.selectbox[1].value))
 restore(old)
 
 # 1c. Path checks still refuse bad folders, and missing files are named
@@ -114,10 +144,21 @@ for label, path, want in [
           path + " -> " + str(got))
 check("sample folder is allowed", app.bad_path_reason(os.path.join(SAMPLE, "npm_clean")) is None,
       "npm_clean allowed")
+check("sample itself is allowed", app.bad_path_reason(SAMPLE) is None, "sample allowed")
 check("missing file is named",
       app.missing_local_file(SAMPLE, "node index.js") == "index.js"
       and app.missing_local_file(SAMPLE, "node clean.js") is None,
       "missing_local_file works")
+check("empty command is refused",
+      app.command_reason("   ") is not None and "Give a command" in app.command_reason("   "),
+      str(app.command_reason("   ")))
+check("open quote is refused",
+      app.command_reason('node "oops') is not None
+      and "quote" in app.command_reason('node "oops'),
+      str(app.command_reason('node "oops')))
+check("plain command is allowed",
+      app.command_reason("node clean.js") is None, "node clean.js allowed")
+restore(old)
 
 # 1d. Links and junctions that point outside the sample folder are skipped
 tmp = tempfile.mkdtemp(prefix="traproom_link_")
@@ -151,6 +192,9 @@ try:
     if made:
         npm_names = app.sample_choices("npm", root=root)
         check("npm skips outside junction", npm_names == ["good"], str(npm_names))
+        folder_names = app.sample_folders(root=root)
+        check("folder dropdown skips outside junction",
+              folder_names == ["sample", "good"], str(folder_names))
     if made and os.name != "nt":
         file_link = os.path.join(root, "escape.js")
         os.symlink(os.path.join(outside, "secret.js"), file_link)
@@ -165,14 +209,17 @@ try:
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 
-# 1e. A new project appears in the dropdown after a page refresh
+# 1e. A new project and a new script appear after a page refresh
 new_proj = os.path.join(SAMPLE, "_zz_ui_refresh_test")
+new_file = os.path.join(SAMPLE, "_zz_ui_refresh_test.js")
 try:
     if os.path.exists(new_proj):
         shutil.rmtree(new_proj)
     os.makedirs(new_proj)
     with open(os.path.join(new_proj, "package.json"), "w") as f:
         f.write('{"name": "zz", "version": "1.0.0"}\n')
+    with open(new_file, "w") as f:
+        f.write("1;\n")
     at, old = fresh()
     at.run()
     check("new project appears after refresh",
@@ -180,16 +227,26 @@ try:
           "options: " + ", ".join(at.selectbox[0].options))
     check("default stays interview_task", at.selectbox[0].value == "interview_task",
           str(at.selectbox[0].value))
+    at.radio[0].set_value("command")
+    at.run()
+    check("new folder appears in command folder list",
+          "_zz_ui_refresh_test" in list(at.selectbox[0].options),
+          "options: " + ", ".join(at.selectbox[0].options))
+    check("new script appears after refresh",
+          "node _zz_ui_refresh_test.js" in list(at.selectbox[1].options),
+          "options: " + ", ".join(at.selectbox[1].options))
     restore(old)
 finally:
     shutil.rmtree(new_proj, ignore_errors=True)
+    if os.path.exists(new_file):
+        os.remove(new_file)
 
 # 1f. A failing command shows the last lines of stderr
 at, old = fresh()
 at.run()
 at.radio[0].set_value("command")
 at.run()
-pick(at, "fail.js")
+pick(at, "node fail.js")
 at.button[0].click()
 at.run()
 out = shown(at)
@@ -203,6 +260,67 @@ check("failed step in words", "Step run failed (exit code 3)" in texts(at),
 check("no raw step dict", "{'step':" not in texts(at), "raw dict gone")
 check("no npm checkbox in command mode", len(at.checkbox) == 0,
       str(len(at.checkbox)) + " checkboxes")
+restore(old)
+
+# 1g. Custom command: text box appears, bad commands are INCOMPLETE, good one runs
+at, old = fresh()
+at.run()
+at.radio[0].set_value("command")
+at.run()
+pick(at, "Custom command")
+at.run()
+check("custom command shows one text box",
+      len(at.text_input) == 1 and len(at.selectbox) == 2,
+      str(len(at.text_input)) + " text inputs, " + str(len(at.selectbox)) + " dropdowns")
+at.button[0].click()
+at.run()
+out = shown(at)
+check("empty custom command is INCOMPLETE",
+      "INCOMPLETE" in out and "Give a command to run." in out,
+      out.replace("\n", " | ")[:140])
+at.text_input[0].set_value('node "oops')
+at.run()
+at.button[0].click()
+at.run()
+out = shown(at)
+check("bad quote custom command is INCOMPLETE",
+      "INCOMPLETE" in out and "quote that is not closed" in out,
+      out.replace("\n", " | ")[:140])
+at.text_input[0].set_value("node nope.js")
+at.run()
+at.button[0].click()
+at.run()
+out = shown(at)
+check("missing file in custom command is INCOMPLETE",
+      "INCOMPLETE" in out and "File not found: nope.js" in out,
+      out.replace("\n", " | ")[:140])
+at.text_input[0].set_value("node -e 1")
+at.run()
+at.button[0].click()
+at.run()
+out = shown(at)
+clean_labels = [item.value for item in at.info]
+check("custom command runs in the container",
+      "NO BAD BEHAVIOUR SEEN" in clean_labels and not at.error and not at.warning
+      and "steps run: run" in texts(at),
+      out.replace("\n", " | ")[:140])
+at.text_input[0].set_value("not_a_real_command")
+at.run()
+at.button[0].click()
+at.run()
+out = shown(at)
+check("wrong custom command is INCOMPLETE",
+      "INCOMPLETE" in out and "NO BAD BEHAVIOUR SEEN" not in out
+      and "Docker stopped with code" in out
+      and "No trace recorded" in out,
+      out.replace("\n", " | ")[:160])
+at.selectbox[1].set_value("node clean.js")
+at.run()
+out = shown(at)
+check("changing command dropdown clears the old result",
+      "No run yet" in out and "INCOMPLETE" not in out
+      and "NO BAD BEHAVIOUR SEEN" not in out and len(at.text_input) == 0,
+      out.replace("\n", " | ")[:140])
 restore(old)
 
 # 2. Clean npm sample
@@ -228,6 +346,13 @@ at.checkbox[0].check()
 at.run()
 check("npm programs shown", "/usr/local/bin/npm" in texts(at),
       "timeline after tick: " + str(texts(at).count("/usr/local/bin/npm")) + " npm lines")
+at.selectbox[0].set_value("interview_task")
+at.run()
+out = shown(at)
+check("changing npm folder clears the old result",
+      "No run yet" in out and "NO BAD BEHAVIOUR SEEN" not in out
+      and "This does not mean safe." not in texts(at),
+      out.replace("\n", " | ")[:140])
 restore(old)
 
 # 3. Bad command sample
@@ -235,7 +360,7 @@ at, old = fresh()
 at.run()
 at.radio[0].set_value("command")
 at.run()
-pick(at, "steal.js")
+pick(at, "node steal.js")
 at.button[0].click()
 at.run()
 out = shown(at)
@@ -272,7 +397,7 @@ at, old = fresh(TRAPROOM_HOST_TIMEOUT="2")
 at.run()
 at.radio[0].set_value("command")
 at.run()
-pick(at, "slow.js")
+pick(at, "node slow.js")
 at.button[0].click()
 at.run()
 out = shown(at)
