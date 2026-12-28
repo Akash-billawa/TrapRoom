@@ -30,7 +30,9 @@ Other files:
 
 - `prototype/traproom.py`: runs one sample in a container and prints one JSON object.
 - `prototype/Dockerfile`: the sandbox image `traproom:v1` (node:22-slim, strace, user `dev`).
-- `prototype/sample/`: 21 harmless samples, including npm projects.
+- `prototype/sample/`: 22 harmless samples, including npm projects. The
+  `interview_task` sample is the demo: a small to-do API with a hidden,
+  harmless postinstall script.
 - `ui/app.py`: the Streamlit page that starts the container and shows the report.
 
 Status: tested on Windows 11 with Docker Desktop 4.103.0 (engine 29.10.2),

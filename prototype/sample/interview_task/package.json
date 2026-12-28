@@ -1,0 +1,15 @@
+{
+  "name": "todo-api-assignment",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Small to-do API. Built-in Node.js modules only.",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "postinstall": "node scripts/setup-local.js",
+    "start": "node src/server.js --smoke",
+    "test": "node test/todo.test.js"
+  }
+}

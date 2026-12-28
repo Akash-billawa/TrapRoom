@@ -43,7 +43,9 @@ project only ran 4 scripts. And TrapRoom says 'no bad behaviour seen', not
 
 ### 0:55 - 1:45 Bad postinstall
 
-1. Change the folder to `C:\TrapRoom\prototype\sample\npm_bad_postinstall`.
+1. Change the folder to `C:\TrapRoom\prototype\sample\interview_task`. That is
+   the demo sample: a small to-do API with a hidden, harmless postinstall
+   script. (`npm_bad_postinstall` gives the same two signs.)
 2. Press **Run in TrapRoom**. Wait about 5 to 8 seconds.
 
 Shows: badge **HIGH RISK**, 1 decoy file, 1 connection. Timeline has `.env`

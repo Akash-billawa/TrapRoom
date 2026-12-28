@@ -94,7 +94,7 @@ strace gave it and the step it happened in.
 |---|---|
 | `prototype/traproom.py` | The tool: decoys, tracing, parsing, verdict, JSON |
 | `prototype/Dockerfile` | The sandbox image |
-| `prototype/sample/` | 21 harmless samples, command and npm |
+| `prototype/sample/` | 22 harmless samples, command and npm |
 | `ui/app.py` | Streamlit page: start container, read JSON, show report |
 | `ui/.streamlit/config.toml` | Binds the page to 127.0.0.1 |
 | `retest_all.sh`, `check_retest.py` | Run all 21 samples, check the JSON |
@@ -156,6 +156,21 @@ Other checks:
 
 The clean npm project shows 4 project programs, and 15 programs that belong to
 npm itself. Those are counted apart, so the demo does not look alarming.
+
+### Demo sample
+
+`prototype/sample/interview_task` looks like a small internship assignment: a
+to-do API with built-in Node.js modules only, and a README that says "run npm
+install, then npm start". Its `postinstall` script, `scripts/setup-local.js`,
+is harmless and labelled as a TrapRoom demo. It reads only the fake
+`$HOME/.env`, prints nothing and sends nothing, and tries one connection to
+`192.0.2.1 port 4444`.
+
+One run in the sandbox: `VERDICT: HIGH RISK - opened decoy files and tried to
+connect out`, 6.9 s, no failed step, no timeout. Both signs sit at the
+`postinstall` step. The `start` step ran the app (`node src/server.js
+--smoke`) and gave one program event only, so the app code itself shows no
+sign. Full record: `results/interview_task.md`.
 
 ## 7. Limitations
 

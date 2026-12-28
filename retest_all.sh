@@ -42,7 +42,7 @@ cmd_case fake_report node fake_report.js
 cmd_case fail node fail.js
 for p in npm_clean npm_bad_postinstall npm_bad_start npm_install_script npm_crash \
          npm_missing_dep npm_fake_report npm_file_dep npm_server_only \
-         npm_no_project_code npm_nested_file_dep npm_tarball_dep; do
+         npm_no_project_code npm_nested_file_dep npm_tarball_dep interview_task; do
   npm_case "$p"
 done
 echo ALL_DONE
