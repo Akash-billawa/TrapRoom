@@ -12,73 +12,91 @@
     "prepare",
     "start"
   ],
-  "duration_seconds": 3.44,
+  "duration_seconds": 3.346,
   "events": [
     {
-      "time": "2026-12-27T17:25:05.377836Z",
+      "time": "2026-12-28T06:58:24.184534Z",
       "step": "preinstall",
       "type": "program",
-      "target": "/usr/local/bin/npm"
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
     },
     {
-      "time": "2026-12-27T17:25:05.380383Z",
+      "time": "2026-12-28T06:58:24.187618Z",
       "step": "preinstall",
       "type": "program",
-      "target": "/usr/local/bin/node"
+      "target": "/usr/local/bin/node",
+      "source": "npm"
     },
     {
-      "time": "2026-12-27T17:25:05.794642Z",
+      "time": "2026-12-28T06:58:24.551243Z",
       "step": "install",
       "type": "program",
-      "target": "/usr/local/bin/npm"
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
     },
     {
-      "time": "2026-12-27T17:25:05.797706Z",
+      "time": "2026-12-28T06:58:24.554100Z",
       "step": "install",
       "type": "program",
-      "target": "/usr/local/bin/node"
+      "target": "/usr/local/bin/node",
+      "source": "npm"
     },
     {
-      "time": "2026-12-27T17:25:07.475125Z",
+      "time": "2026-12-28T06:58:26.230201Z",
       "step": "postinstall",
       "type": "program",
-      "target": "/usr/local/bin/npm"
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
     },
     {
-      "time": "2026-12-27T17:25:07.478789Z",
+      "time": "2026-12-28T06:58:26.234248Z",
       "step": "postinstall",
       "type": "program",
-      "target": "/usr/local/bin/node"
+      "target": "/usr/local/bin/node",
+      "source": "npm"
     },
     {
-      "time": "2026-12-27T17:25:07.891734Z",
+      "time": "2026-12-28T06:58:26.645715Z",
       "step": "prepare",
       "type": "program",
-      "target": "/usr/local/bin/npm"
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
     },
     {
-      "time": "2026-12-27T17:25:07.894664Z",
+      "time": "2026-12-28T06:58:26.647716Z",
       "step": "prepare",
       "type": "program",
-      "target": "/usr/local/bin/node"
+      "target": "/usr/local/bin/node",
+      "source": "npm"
     },
     {
-      "time": "2026-12-27T17:25:08.257448Z",
+      "time": "2026-12-28T06:58:27.011694Z",
       "step": "start",
       "type": "program",
-      "target": "/usr/local/bin/npm"
+      "target": "/usr/local/bin/npm",
+      "source": "npm"
     },
     {
-      "time": "2026-12-27T17:25:08.259532Z",
+      "time": "2026-12-28T06:58:27.013630Z",
       "step": "start",
       "type": "program",
-      "target": "/usr/local/bin/node"
+      "target": "/usr/local/bin/node",
+      "source": "npm"
     },
     {
-      "time": "2026-12-27T17:25:08.651559Z",
+      "time": "2026-12-28T06:58:27.341032Z",
       "step": "start",
       "type": "program",
-      "target": "/usr/bin/sh"
+      "target": "/usr/bin/sh",
+      "source": "npm"
+    },
+    {
+      "time": "2026-12-28T06:58:27.346345Z",
+      "step": "start",
+      "type": "program",
+      "target": "/usr/local/bin/node",
+      "source": "project"
     }
   ],
   "sample_output": {
@@ -95,6 +113,8 @@
     "The container has no network, so only connection tries are recorded.",
     "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
     "A nested file: dependency (a file: dependency that has its own file: dependencies) is not traced. A run with one is INCOMPLETE.",
-    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen."
+    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen.",
+    "A local dependency given as a tarball is not traced, so such a run is INCOMPLETE.",
+    "Programs that npm or TrapRoom start are marked source npm; other programs are marked source project. This is a label by order, not a proof of who started what."
   ]
 }

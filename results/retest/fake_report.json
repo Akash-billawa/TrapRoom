@@ -8,22 +8,23 @@
   "steps_run": [
     "run"
   ],
-  "duration_seconds": 0.671,
+  "duration_seconds": 0.618,
   "events": [
     {
-      "time": "2026-12-27T17:24:12.301517Z",
+      "time": "2026-12-28T06:57:38.544731Z",
       "step": "run",
       "type": "program",
-      "target": "/usr/local/bin/node"
+      "target": "/usr/local/bin/node",
+      "source": "project"
     },
     {
-      "time": "2026-12-27T17:24:12.388785Z",
+      "time": "2026-12-28T06:57:38.634484Z",
       "step": "run",
       "type": "file",
       "target": ".env"
     },
     {
-      "time": "2026-12-27T17:24:12.391467Z",
+      "time": "2026-12-28T06:57:38.636993Z",
       "step": "run",
       "type": "network",
       "target": "192.0.2.1 port 4444"
@@ -41,6 +42,8 @@
     "The container has no network, so only connection tries are recorded.",
     "Only preinstall, install and postinstall scripts of one level of file: dependencies are run.",
     "A nested file: dependency (a file: dependency that has its own file: dependencies) is not traced. A run with one is INCOMPLETE.",
-    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen."
+    "In command mode, a non-zero exit code makes the run INCOMPLETE, even when no sign was seen.",
+    "A local dependency given as a tarball is not traced, so such a run is INCOMPLETE.",
+    "Programs that npm or TrapRoom start are marked source npm; other programs are marked source project. This is a label by order, not a proof of who started what."
   ]
 }
