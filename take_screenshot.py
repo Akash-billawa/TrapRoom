@@ -17,17 +17,16 @@ MODE_JS = """
 
 FORM_JS = """
 (() => {
-  const folder = FOLDER, command = COMMAND;
-  const put = (el, v) => {
-    const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,
-      'value').set;
-    set.call(el, v);
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-  };
-  const inputs = [...document.querySelectorAll('div[data-testid="stTextInput"] input')];
-  if (folder && inputs[0]) put(inputs[0], folder);
-  if (command && inputs[1]) put(inputs[1], command);
-  return 'form set';
+  const want = CHOICE;
+  if (!want) return 'keep default';
+  const box = document.querySelector('div[data-testid="stSelectbox"] input');
+  if (!box) return 'no dropdown';
+  box.focus();
+  box.click();
+  const opts = [...document.querySelectorAll('[role="option"]')];
+  const hit = opts.find(o => o.innerText.trim() === want);
+  if (hit) { hit.click(); return 'picked ' + want; }
+  return 'option not found';
 })()
 """
 
@@ -89,8 +88,7 @@ async def main():
                        expression=MODE_JS.replace("MODE", json.dumps(MODE)))
             await asyncio.sleep(3)
             await send("Runtime.evaluate", returnJsonValue=True,
-                       expression=FORM_JS.replace("FOLDER", json.dumps(FOLDER))
-                       .replace("COMMAND", json.dumps(COMMAND)))
+                       expression=FORM_JS.replace("CHOICE", json.dumps(FOLDER or COMMAND)))
             await asyncio.sleep(3)
             clicked = await send("Runtime.evaluate", returnJsonValue=True,
                                  expression=CLICK_JS)

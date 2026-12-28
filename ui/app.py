@@ -23,6 +23,8 @@ MAX_TEXT = 4000
 MAX_TIMELINE = 200
 STDERR_LINES = 6
 STDERR_LIMIT = 800
+DEFAULT_NPM = "interview_task"
+DEFAULT_COMMAND_FILE = "clean.js"
 
 DOCKER_FLAGS = [
     "--rm",
@@ -69,6 +71,39 @@ def bad_path_reason(raw):
     ):
         return "Refused: pick a folder inside " + SAMPLE_ROOT + "."
     return None
+
+
+def sample_choices(mode, root=None):
+    """Short names for the dropdown. Skip links that leave the sample folder."""
+    base = os.path.realpath(root or SAMPLE_DIR)
+    if not os.path.isdir(base):
+        return []
+    try:
+        entries = sorted(os.listdir(base), key=str.lower)
+    except OSError:
+        return []
+    own = os.path.normcase(base)
+    names = []
+    for name in entries:
+        if name.startswith("."):
+            continue
+        full = os.path.join(base, name)
+        real = os.path.realpath(full)
+        low = os.path.normcase(real)
+        if low != own and not low.startswith(own + os.sep):
+            continue
+        if mode == "npm":
+            pkg = os.path.join(full, "package.json")
+            if not os.path.isdir(full) or not os.path.isfile(pkg):
+                continue
+            pkg_real = os.path.normcase(os.path.realpath(pkg))
+            if not pkg_real.startswith(own + os.sep):
+                continue
+            names.append(name)
+        else:
+            if os.path.isfile(full) and name.lower().endswith(".js"):
+                names.append(name)
+    return names
 
 
 def missing_local_file(folder, command_text):
@@ -343,25 +378,27 @@ def main():
 
     mode_label = st.radio("What do you run?", ["npm project", "command"])
     mode = "npm" if mode_label == "npm project" else "command"
-    if mode == "npm":
-        default_folder = os.path.join(SAMPLE_DIR, "npm_clean")
-        default_command = ""
-    else:
-        default_folder = SAMPLE_DIR
-        default_command = "node clean.js"
+    choices = sample_choices(mode)
+    folder = None
+    command = ""
     with st.form("run"):
-        folder = st.text_input(
-            "Folder to mount (read only)", value=default_folder,
-            key="folder_" + mode,
+        if choices:
+            default = DEFAULT_NPM if mode == "npm" else DEFAULT_COMMAND_FILE
+            index = choices.index(default) if default in choices else 0
+            if mode == "npm":
+                picked = st.selectbox("Sample folder", choices, index=index)
+                folder = os.path.join(SAMPLE_DIR, picked)
+            else:
+                picked = st.selectbox("Script file (runs node <file>)", choices, index=index)
+                folder = SAMPLE_DIR
+                command = "node " + picked
+        else:
+            st.text("No sample found in prototype/sample.")
+        submitted = st.form_submit_button(
+            "Run in TrapRoom", disabled=not choices
         )
-        command = default_command
-        if mode == "command":
-            command = st.text_input(
-                "Command", value=default_command, key="command_command"
-            )
-        submitted = st.form_submit_button("Run in TrapRoom")
 
-    if submitted:
+    if submitted and folder:
         reason = bad_path_reason(folder)
         missing = None if reason else missing_local_file(folder, command)
         if missing:
@@ -403,4 +440,5 @@ def main():
         st.info("No run yet. Pick a folder and press Run in TrapRoom.")
 
 
-main()
+if __name__ == "__main__":
+    main()
