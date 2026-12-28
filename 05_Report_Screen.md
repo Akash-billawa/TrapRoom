@@ -38,6 +38,14 @@ words, then one plain line (`This does not mean safe.` for a clean run). Time
 is shown as seconds after the first event, not as a UTC stamp. The page
 content is centred, and the Streamlit toolbar is reduced.
 
+Each mode has its own defaults: npm mode uses `prototype/sample/npm_clean`;
+command mode uses the folder `prototype/sample` and `node clean.js`. For
+`node <file>`, the page checks the file in the folder first. A missing file
+shows `File not found` and starts no container. A run that fails shows the
+last 6 lines of stderr under the verdict, as plain text, and its steps read
+`Step run failed (exit code 3)`. A run with a failed step never shows as
+clean: it shows INCOMPLETE. The npm programs checkbox shows only in npm mode.
+
 Screenshots: `results/ui_page.png` (clean npm sample),
 `results/ui_page_npm_clean.png` (project programs split),
 `results/ui_page_high_risk.png` (`node steal.js`).

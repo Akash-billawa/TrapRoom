@@ -53,13 +53,70 @@ check("npm mode has one box", len(at.text_input) == 1,
       str(len(at.text_input)) + " text inputs in npm mode")
 restore(old)
 
-# 1b. Command box only in command mode
+# 1b. Command box only in command mode, with its own defaults
 at, old = fresh()
 at.run()
+check("npm default folder", at.text_input[0].value == os.path.join(SAMPLE, "npm_clean"),
+      at.text_input[0].value)
 at.radio[0].set_value("command")
 at.run()
 check("command mode has two boxes", len(at.text_input) == 2,
       str(len(at.text_input)) + " text inputs in command mode")
+check("command default folder", at.text_input[0].value == SAMPLE,
+      at.text_input[0].value)
+check("command default command", at.text_input[1].value == "node clean.js",
+      at.text_input[1].value)
+restore(old)
+
+# 1c. "node <file>" with a file that is not in the folder: no container
+marker = os.path.abspath("called.marker")
+if os.path.exists(marker):
+    os.remove(marker)
+stub = os.path.abspath("stub_marker.py").replace("\\", "/")
+with open(stub, "w") as f:
+    f.write("import sys\n")
+    f.write("open(r'" + marker.replace("\\", "\\\\") + "', 'w').write('1')\n")
+    f.write("sys.exit(1)\n")
+at, old = fresh(TRAPROOM_DOCKER=sys.executable.replace("\\", "/") + " " + stub)
+at.run()
+at.radio[0].set_value("command")
+at.run()
+at.text_input[0].set_value(os.path.join(SAMPLE, "npm_clean"))
+at.text_input[1].set_value("node index.js")
+at.button[0].click()
+at.run()
+out = shown(at)
+check("file not found shown", "File not found" in out and "index.js" in out,
+      out.replace("\n", " | ")[:140])
+check("file not found is INCOMPLETE", "INCOMPLETE" in out
+      and "NO BAD BEHAVIOUR SEEN" not in out, "verdict box seen")
+check("file not found starts no container", not os.path.exists(marker),
+      "marker file made: " + str(os.path.exists(marker)))
+restore(old)
+os.remove(stub)
+if os.path.exists(marker):
+    os.remove(marker)
+
+# 1d. A failing command shows the last lines of stderr
+at, old = fresh()
+at.run()
+at.radio[0].set_value("command")
+at.run()
+at.text_input[0].set_value(SAMPLE)
+at.text_input[1].set_value("node fail.js")
+at.button[0].click()
+at.run()
+out = shown(at)
+check("failed run is INCOMPLETE", "INCOMPLETE" in out
+      and "NO BAD BEHAVIOUR SEEN" not in out, out.replace("\n", " | ")[:120])
+check("stderr tail shown", "Last lines of stderr:" in texts(at)
+      and "sample failed: the job did not finish" in texts(at),
+      texts(at).replace("\n", " | ")[:160])
+check("failed step in words", "Step run failed (exit code 3)" in texts(at),
+      texts(at).replace("\n", " | ")[:160])
+check("no raw step dict", "{'step':" not in texts(at), "raw dict gone")
+check("no npm checkbox in command mode", len(at.checkbox) == 0,
+      str(len(at.checkbox)) + " checkboxes")
 restore(old)
 
 # 2. Refused paths

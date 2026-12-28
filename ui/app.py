@@ -21,6 +21,8 @@ DOCKER = shlex.split(os.environ.get("TRAPROOM_DOCKER", "docker"))
 HOST_TIMEOUT = float(os.environ.get("TRAPROOM_HOST_TIMEOUT", "90"))
 MAX_TEXT = 4000
 MAX_TIMELINE = 200
+STDERR_LINES = 6
+STDERR_LIMIT = 800
 
 DOCKER_FLAGS = [
     "--rm",
@@ -67,6 +69,26 @@ def bad_path_reason(raw):
     ):
         return "Refused: pick a folder inside " + SAMPLE_ROOT + "."
     return None
+
+
+def missing_local_file(folder, command_text):
+    """Name the file when "node <file>" points at a file that is not in the folder."""
+    try:
+        words = shlex.split(command_text, posix=True)
+    except ValueError:
+        return None
+    if len(words) < 2:
+        return None
+    if os.path.basename(words[0]).lower() not in ("node", "nodejs"):
+        return None
+    name = words[1]
+    if not name.lower().endswith((".js", ".mjs", ".cjs")):
+        return None
+    if os.path.isabs(name) or "/" in name or "\\" in name:
+        return None
+    if os.path.isfile(os.path.join(folder, name)):
+        return None
+    return name
 
 
 def build_command(mode, folder, command_text):
@@ -172,8 +194,34 @@ def reason_line(report):
     return text
 
 
+def stderr_tail(report):
+    """The last lines of sample stderr, as plain text."""
+    out = report.get("sample_output") or {}
+    text = "" if out.get("stderr") is None else str(out.get("stderr"))
+    rows = [row for row in text.splitlines() if row.strip()]
+    if not rows:
+        return ""
+    return cut("\n".join(rows[-STDERR_LINES:]), STDERR_LIMIT)
+
+
+def failed_step_line(step):
+    """Readable text for one failed step."""
+    if isinstance(step, dict):
+        name = step.get("step")
+        code = step.get("exit")
+        if name is None:
+            return "A step failed: " + cut(step, 200)
+        if code is None:
+            return "Step " + str(name) + " failed"
+        return "Step " + str(name) + " failed (exit code " + str(code) + ")"
+    return "A step failed: " + cut(step, 200)
+
+
 def show_report(report, raw_json):
     label, level = verdict_label(cut(report.get("verdict"), 500))
+    failed = report.get("failed_steps") or []
+    if failed and level == "info":
+        label, level = "INCOMPLETE", "warning"
     if level == "error":
         st.error(label)
     elif level == "warning":
@@ -188,6 +236,10 @@ def show_report(report, raw_json):
         st.text(reason_line(report))
     else:
         st.text("This does not mean safe.")
+    tail = stderr_tail(report)
+    if failed and tail:
+        st.text("Last lines of stderr:")
+        st.text(tail)
 
     events = report.get("events") or []
     files = sum(1 for e in events if e.get("type") == "file")
@@ -216,7 +268,9 @@ def show_report(report, raw_json):
     if report.get("incomplete"):
         st.warning("This run is INCOMPLETE. Signs may be missing.")
 
-    show_npm = st.checkbox("Show npm's own programs in the timeline", value=False)
+    show_npm = False
+    if report.get("mode") == "npm":
+        show_npm = st.checkbox("Show npm's own programs in the timeline", value=False)
     visible = [
         e for e in events
         if show_npm or not (e.get("type") == "program" and e.get("source") == "npm")
@@ -242,11 +296,10 @@ def show_report(report, raw_json):
     if len(visible) > MAX_TIMELINE:
         st.text("More events follow. Download the report to see all.")
 
-    failed = report.get("failed_steps") or []
     if failed:
         st.subheader("Failed steps")
         for step in failed:
-            st.text(cut(step))
+            st.text(cut(failed_step_line(step), 400))
 
     untraced = report.get("untraced") or []
     if untraced:
@@ -288,22 +341,37 @@ def main():
     st.title("TrapRoom")
     st.text("Run a sample in the sandbox and read what it did.")
 
-    default_folder = os.path.join(SAMPLE_DIR, "npm_clean")
     mode_label = st.radio("What do you run?", ["npm project", "command"])
+    mode = "npm" if mode_label == "npm project" else "command"
+    if mode == "npm":
+        default_folder = os.path.join(SAMPLE_DIR, "npm_clean")
+        default_command = ""
+    else:
+        default_folder = SAMPLE_DIR
+        default_command = "node clean.js"
     with st.form("run"):
-        folder = st.text_input("Folder to mount (read only)", value=default_folder)
-        command = "node index.js"
-        if mode_label == "command":
-            command = st.text_input("Command", value="node index.js")
+        folder = st.text_input(
+            "Folder to mount (read only)", value=default_folder,
+            key="folder_" + mode,
+        )
+        command = default_command
+        if mode == "command":
+            command = st.text_input(
+                "Command", value=default_command, key="command_command"
+            )
         submitted = st.form_submit_button("Run in TrapRoom")
 
     if submitted:
         reason = bad_path_reason(folder)
+        missing = None if reason else missing_local_file(folder, command)
+        if missing:
+            reason = ("File not found: " + missing + " is not in "
+                      + os.path.abspath(folder.strip()) + ".")
         if reason:
             st.session_state["result"] = None
             st.session_state["error"] = reason
+            st.session_state["timed_out"] = False
         else:
-            mode = "npm" if mode_label == "npm project" else "command"
             with st.spinner("Running in the sandbox..."):
                 stdout, error, timed_out = run_container(mode, folder, command)
             if error:
@@ -323,10 +391,11 @@ def main():
     error = st.session_state.get("error")
     result = st.session_state.get("result")
     if error:
-        st.error("INCOMPLETE - the run did not finish. This is not a clean result.")
+        st.warning("INCOMPLETE")
         st.text(cut(error))
         if st.session_state.get("timed_out"):
             st.text("The host stopped the container after " + str(HOST_TIMEOUT) + " seconds.")
+        st.text("This is not a clean result.")
     elif result:
         report, raw_json = result
         show_report(report, raw_json)
