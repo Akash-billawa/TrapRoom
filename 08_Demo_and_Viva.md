@@ -11,7 +11,10 @@ are in [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md).
    separates npm's own 15 programs from the project's 4.
 3. Switch to the bad postinstall project: HIGH RISK, both signs at step
    `postinstall`.
-4. Finish with `fake_report.js`: it prints "no bad behaviour seen" itself, and
+4. Open `interview_task_dark` in npm mode: a full fake interview task. It reads
+   three fake files and tries two servers in about 5 seconds. The API still
+   starts and the tests still pass, so only the verdict shows the danger.
+5. Finish with `fake_report.js`: it prints "no bad behaviour seen" itself, and
    TrapRoom still says HIGH RISK.
 
 ## Before the demo

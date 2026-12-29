@@ -94,24 +94,38 @@ strace gave it and the step it happened in.
 |---|---|
 | `prototype/traproom.py` | The tool: decoys, tracing, parsing, verdict, JSON |
 | `prototype/Dockerfile` | The sandbox image |
-| `prototype/sample/` | 22 harmless samples, command and npm |
+| `prototype/sample/` | 23 harmless samples, command and npm |
 | `ui/app.py` | Streamlit page: start container, read JSON, show report |
 | `ui/.streamlit/config.toml` | Binds the page to 127.0.0.1 |
-| `retest_all.sh`, `check_retest.py` | Run all 21 samples, check the JSON |
-| `test_ui.py` | 13 page checks with Streamlit `AppTest` and real containers |
+| `retest_all.sh`, `check_retest.py` | Run all 23 samples, check the JSON |
+| `test_ui.py` | 65 page checks with Streamlit `AppTest` and real containers |
+| `test_browser.py`, `cdp.py` | 24 page checks in a real Chrome window, with real clicks and typed keys |
+| `take_screenshot.py` | One screenshot of a picked run, through `cdp.py` |
 | `compare_runs.py`, `make_stage6_table.py`, `make_tarball.py` | Comparison, table, tarball sample |
 
 The build went in stages, each with a test and a commit:
 
 | Stage | Change | Commit |
 |---|---|---|
-| 1 | Container image, two samples, non-root user | `2bc5d46` |
-| 2 | Kill the process group at 60 s; timeout is INCOMPLETE | `ba98f69` |
-| 3 | npm steps: preinstall, install, postinstall, prepare, start | `d7ac23f` |
-| 4 | JSON report, true event order, sample stdout capture, `server.js` fallback, one level of `file:` dependencies | `897a0da` |
-| 4b | Non-zero command exit and nested `file:` dependency are INCOMPLETE | `b0862c2` |
-| 5 | Streamlit page, loopback only, plain text, errors are INCOMPLETE | `b0862c2` |
-| 6 | Tarball dependency is INCOMPLETE; page limited to the sample folder; npm and project programs split; results table | `0dc5f5d` |
+| 1 | Container image, two samples, non-root user | `588e8bf` |
+| 2 | Kill the process group at 60 s; timeout is INCOMPLETE | `11b6db4` |
+| 3 | npm steps: preinstall, install, postinstall, prepare, start | `32c6d32` |
+| 4 | JSON report, true event order, sample stdout capture, `server.js` fallback, one level of `file:` dependencies | `49c9292` |
+| 4b | Non-zero command exit and nested `file:` dependency are INCOMPLETE | `cde6f71` |
+| 5 | Streamlit page, loopback only, plain text, errors are INCOMPLETE | `cde6f71` |
+| 6 | Tarball dependency is INCOMPLETE; page limited to the sample folder; npm and project programs split; results table | `40cd396` |
+| 7 | Docs match the build, report draft, slides and demo script, code walkthrough, README | `8223251` |
+
+After the stages:
+
+| Change | Commit |
+|---|---|
+| Page polish: minimal toolbar, seconds timeline table, one-line verdict | `a2c1f71` |
+| Page: per-mode defaults, file check before Docker, stderr tail, readable failed steps | `83ab392` |
+| Demo sample `interview_task` | `a89de94` |
+| Page: pick samples from a dropdown instead of typing paths | `171348c` |
+| Page: command mode folder and command dropdowns with `Custom command` | `dabdf8a` |
+| Dark sample `interview_task_dark`, its fixes, tests and doc | `251baee` |
 
 During the build, four false-clean gaps were found and closed:
 
@@ -138,21 +152,62 @@ Image rebuilt with `--no-cache`, then every sample run twice.
 
 Time column: run 1 / run 2.
 
-All 21 samples gave the expected verdict in both runs, and the event list
-(step, type, target, source) was the same in both runs. Times differed: run 1
-was cold after the `--no-cache` build (`npm_clean` 30.087 s, then 4.425 s).
+Those two runs of the stage 6 set gave the same event list (step, type,
+target, source). Times differed: run 1 was cold after the `--no-cache` build
+(`npm_clean` 30.087 s, then 4.425 s).
+
+### Latest full retest, all 23 samples
+
+`bash retest_all.sh` then `python check_retest.py`, 29 December 2026. Each run
+printed exactly one JSON object and an empty stderr.
+
+| sample | verdict | incomplete | seconds | events |
+|---|---|---|---|---|
+| clean | no bad behaviour seen (this does not mean safe) | False | 0.117 | 1 |
+| connect_only | REVIEW | False | 0.618 | 2 |
+| fail | INCOMPLETE - the command exited with code 3, no sign seen | True | 0.117 | 1 |
+| fake_report | HIGH RISK - opened decoy files and tried to connect out | False | 0.669 | 3 |
+| interview_task | HIGH RISK - opened decoy files and tried to connect out | False | 5.457 | 16 |
+| interview_task_dark | HIGH RISK - opened decoy files and tried to connect out | False | 5.015 | 19 |
+| npm_bad_postinstall | HIGH RISK - opened decoy files and tried to connect out | False | 4.828 | 21 |
+| npm_bad_start | HIGH RISK - opened decoy files and tried to connect out | False | 5.032 | 21 |
+| npm_clean | no bad behaviour seen (this does not mean safe) | False | 5.237 | 19 |
+| npm_crash | INCOMPLETE - step preinstall failed, no sign seen | True | 4.479 | 19 |
+| npm_fake_report | HIGH RISK - opened decoy files and tried to connect out | False | 4.823 | 16 |
+| npm_file_dep | HIGH RISK - opened decoy files and tried to connect out | False | 4.993 | 16 |
+| npm_install_script | HIGH RISK - opened decoy files and tried to connect out | False | 5.031 | 21 |
+| npm_missing_dep | INCOMPLETE - step install failed, no sign seen | True | 4.162 | 18 |
+| npm_nested_file_dep | INCOMPLETE - not all run: nested `file:` dependency is not traced | True | 4.432 | 12 |
+| npm_no_project_code | INCOMPLETE - no project script ran, no sign seen | True | 3.960 | 10 |
+| npm_server_only | HIGH RISK - opened decoy files and tried to connect out | False | 4.214 | 11 |
+| npm_tarball_dep | INCOMPLETE - not all run: tarball dependency is not traced | True | 4.268 | 12 |
+| read_decoy | REVIEW | False | 0.167 | 2 |
+| slow | INCOMPLETE - time ran out, no sign seen | True | 60.005 | 1 |
+| slow_both | HIGH RISK (incomplete run) - two signs seen, time ran out | True | 60.007 | 3 |
+| slow_decoy | REVIEW (incomplete run) - one sign seen, time ran out | True | 60.011 | 2 |
+| steal | HIGH RISK - opened decoy files and tried to connect out | False | 0.619 | 3 |
+
+The two `not all run` rows are cut here. The full text is in
+`results/retest/npm_nested_file_dep.json` and
+`results/retest/npm_tarball_dep.json`.
 
 Other checks:
 
-- `check_retest.py` over 21 samples, twice: `FAILURES: 0`. Each run printed
-  exactly one JSON object and an empty stderr.
-- `test_ui.py`: 13 checks, `FAILURES: 0`. These include a missing image, a host
+- `check_retest.py` over 23 samples: `FAILURES: 0`.
+- `test_ui.py`: 65 checks, `FAILURES: 0`. These include a missing image, a host
   timeout, bad JSON from the container, a refused home folder, a refused
-  `.ssh` folder and a refused folder outside the sample folder.
+  `.ssh` folder, a refused folder outside the sample folder, a junction that
+  leaves the sample, the dark sample in both modes, and a new file after a
+  page refresh.
+- `test_browser.py`: 24 checks, `FAILURES: 0`, in a real visible Chrome window
+  with real mouse clicks and typed keys. The same checks pass with
+  `--headless`. These cover the mode switch, both dropdowns, `Custom command`,
+  the evidence expander, a cleared result, and the clean and HIGH RISK runs.
 - The page bound to `127.0.0.1`; `Get-NetTCPConnection` showed
   `LocalAddress 127.0.0.1`.
-- Screenshots: `results/ui_page.png`, `results/ui_page_npm_clean.png`,
-  `results/ui_page_high_risk.png`.
+- Screenshots: `results/ui_page_npm.png`, `results/ui_page_command.png`,
+  `results/ui_page_dark.png`, `results/ui_page_dropdown.png`,
+  `results/ui_browser_last.png`.
 
 The clean npm project shows 4 project programs, and 15 programs that belong to
 npm itself. Those are counted apart, so the demo does not look alarming.
@@ -172,6 +227,22 @@ connect out`, 6.9 s, no failed step, no timeout. Both signs sit at the
 --smoke`) and gave one program event only, so the app code itself shows no
 sign. Full record: `results/interview_task.md`.
 
+### Dark sample
+
+`prototype/sample/interview_task_dark` copies the shape of the real campaign,
+not just one sign. It is a small expense API with tests, a `.vscode` task that
+runs `npm install` on folder open, and a hidden install hook. The hook calls
+`lib/runtime.js`, which reads the three fake secret files, packs them as
+base64, tries two servers in turn, and writes a copy and an autostart entry.
+All of it stays harmless: it acts only inside a container, reads only the fake
+home, and uses documentation addresses only (`192.0.2.9`, `198.51.100.7`).
+
+One run in the sandbox: `VERDICT: HIGH RISK - opened decoy files and tried to
+connect out`, 5.0 s, three decoy files, two connections. The `start` step ran
+the normal API, so the page shows a clean looking run with a HIGH RISK verdict.
+Full record: `results/retest/interview_task_dark.json`. Step by step:
+[10_Dark_Sample.md](10_Dark_Sample.md).
+
 ## 7. Limitations
 
 - The sample and the tool run as the same user. A hostile sample could change
@@ -182,6 +253,11 @@ sign. Full record: `results/interview_task.md`.
   tarballs make the run INCOMPLETE, they are not traced.
 - A sample can wait longer than 60 seconds, detect the sandbox, or act only on
   a path that is never triggered.
+- A write to a file that is not a decoy is not reported. The dark sample
+  writes an autostart entry, and that write does not appear in the report.
+- Code that only runs when another file loads it shows nothing when it is run
+  on its own. `node lib/runtime.js` in the dark sample reports no bad
+  behaviour, because that file only exports a function.
 - The program split between npm and the project is a label by order in the
   trace, not proof.
 - The page shows one run at a time and keeps no history.
@@ -204,6 +280,11 @@ cd prototype && docker build --progress=plain -t traproom:v1 . && cd ..
 bash retest_all.sh results/retest_new
 python check_retest.py results/retest_new
 .venv/Scripts/python.exe test_ui.py
+.venv/Scripts/python.exe test_browser.py
 ```
+
+`test_browser.py` needs the page running on `http://127.0.0.1:8501`. Add
+`--headless` to hide the Chrome window. `take_screenshot.py OUT MODE FOLDER
+COMMAND` writes one screenshot of a picked run.
 
 Details: [README.md](README.md), [results/](results/).

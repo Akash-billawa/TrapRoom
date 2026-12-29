@@ -306,9 +306,12 @@ packages in a sandbox. The small part here is a decoy-based check for one
 interview assignment, for one person.
 
 **What did you test, and how?**
-21 samples, each run twice against a `--no-cache` image: same verdicts and same
-events, times differed. 13 page checks with Streamlit `AppTest`, including a
-missing image, a host timeout, bad JSON and refused folders.
+23 samples in the latest full retest, each with the expected verdict and an
+empty stderr. The stage 6 set was also run twice against a `--no-cache` image:
+same verdicts and same events, times differed. 65 page checks with Streamlit
+`AppTest`, including a missing image, a host timeout, bad JSON and refused
+folders. 24 more checks click the running page in a real Chrome window, with
+real mouse clicks and typed keys.
 
 **What are the biggest weaknesses?**
 The sample and the tool share a user, so a hostile sample could edit the trace.

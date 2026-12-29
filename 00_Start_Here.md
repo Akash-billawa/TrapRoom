@@ -38,9 +38,10 @@ Other files:
 - `ui/app.py`: the Streamlit page that starts the container and shows the report.
 
 Status: tested on Windows 11 with Docker Desktop 4.103.0 (engine 29.10.2),
-image built from `prototype/Dockerfile`, 21 samples run twice with the same
-verdicts. The page passed 13 checks. Details are in `results/stage1.md` to
-`results/stage6.md`.
+image built from `prototype/Dockerfile`. The latest full retest ran 23 samples
+with the expected verdicts, and the page passed 65 checks plus 24 checks in a
+real Chrome window. Details are in `results/stage1.md` to `results/stage6.md`
+and `REPORT.md`.
 
 ## The three verdicts to remember
 

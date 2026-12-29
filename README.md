@@ -93,6 +93,9 @@ Open http://127.0.0.1:8501. The page listens on this machine only
 (`ui/.streamlit/config.toml`).
 
 - Pick `npm project` or `command`.
+- In npm mode, pick a folder from the **Sample folder** dropdown.
+- In command mode, pick a **Folder**, then a **Command**. Pick
+  `Custom command` to type your own command.
 - The folder must be inside `C:\TrapRoom\prototype\sample`. Other folders are
   refused.
 - Press **Run in TrapRoom**. The page starts one container and reads its JSON.
@@ -101,13 +104,23 @@ The page never runs project code on the host.
 
 On Linux, use `.venv/bin/python` and `.venv/bin/streamlit`.
 
-## 7. Check the page (optional, about 1 minute)
+## 7. Check the page (optional, about 4 minutes)
 
 ```
 .venv/Scripts/python.exe test_ui.py
 ```
 
-Expected last line: `FAILURES: 0` (13 checks). It runs the real container.
+Expected last line: `FAILURES: 0` (65 checks). It runs the real container.
+
+With the page running, click it in a real Chrome window:
+
+```
+.venv/Scripts/python.exe test_browser.py
+```
+
+Expected last line: `FAILURES: 0` (24 checks). Add `--headless` to hide the
+Chrome window. `take_screenshot.py OUT MODE FOLDER COMMAND` writes one
+screenshot of a picked run.
 
 ## The JSON report
 
