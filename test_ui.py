@@ -370,6 +370,52 @@ check("bad line", "Opened decoy files and tried to connect out." in texts(at),
       texts(at)[:80])
 restore(old)
 
+# 3b. The dark sample: both signs, three decoy files, two servers
+at, old = fresh()
+at.run()
+pick(at, "interview_task_dark")
+at.button[0].click()
+at.run()
+out = shown(at)
+metrics = {item.label: item.value for item in at.metric}
+check("dark sample is HIGH RISK",
+      [item.value for item in at.error] == ["HIGH RISK"] and not at.warning,
+      out.replace("\n", " | ")[:120])
+check("dark sample shows 3 decoy files", metrics.get("Decoy files") == "3", str(metrics))
+check("dark sample shows 2 connections", metrics.get("Connections") == "2", str(metrics))
+rows = at.dataframe[0].value.values.tolist() if len(at.dataframe) else []
+check("dark sample timeline has both servers",
+      any("192.0.2.9 port 443" in str(row) for row in rows)
+      and any("198.51.100.7 port 4444" in str(row) for row in rows),
+      str(rows))
+check("dark sample decoys in timeline",
+      any(".ssh/id_rsa" in str(row) for row in rows)
+      and any("wallet.json" in str(row) for row in rows),
+      str(rows))
+restore(old)
+
+# 3c. The dark sample in command mode: no direct .js file, custom command works
+at, old = fresh()
+at.run()
+at.radio[0].set_value("command")
+at.run()
+check("dark folder in command list", "interview_task_dark" in list(at.selectbox[0].options),
+      ", ".join(at.selectbox[0].options))
+pick(at, "interview_task_dark")
+at.run()
+check("dark folder offers only Custom command",
+      list(at.selectbox[1].options) == ["Custom command"],
+      ", ".join(at.selectbox[1].options))
+at.text_input[0].set_value("node scripts/verify-env.js")
+at.run()
+at.button[0].click()
+at.run()
+out = shown(at)
+check("dark custom command is HIGH RISK",
+      "HIGH RISK" in out and "198.51.100.7 port 4444" in out,
+      out.replace("\n", " | ")[:140])
+restore(old)
+
 # 4. Duration has one decimal
 at, old = fresh()
 at.run()

@@ -12,73 +12,73 @@
     "prepare",
     "start"
   ],
-  "duration_seconds": 2.965,
+  "duration_seconds": 3.96,
   "events": [
     {
-      "time": "2026-12-28T06:58:20.595701Z",
+      "time": "2026-12-29T18:24:52.687225Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:20.598428Z",
+      "time": "2026-12-29T18:24:52.692029Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:20.962187Z",
+      "time": "2026-12-29T18:24:53.155776Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:20.964350Z",
+      "time": "2026-12-29T18:24:53.159906Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:22.491502Z",
+      "time": "2026-12-29T18:24:55.337161Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:22.495351Z",
+      "time": "2026-12-29T18:24:55.341953Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:22.807004Z",
+      "time": "2026-12-29T18:24:55.803282Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:22.809504Z",
+      "time": "2026-12-29T18:24:55.807219Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:23.173654Z",
+      "time": "2026-12-29T18:24:56.219996Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:23.176407Z",
+      "time": "2026-12-29T18:24:56.223691Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/node",
@@ -86,7 +86,7 @@
     }
   ],
   "sample_output": {
-    "stdout": "\nup to date in 1s\n",
+    "stdout": "\nup to date in 2s\n",
     "stderr": ""
   },
   "untraced": [],

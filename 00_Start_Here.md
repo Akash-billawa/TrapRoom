@@ -15,6 +15,7 @@
 | [07_Build_Plan.md](07_Build_Plan.md) | Steps in order |
 | [08_Demo_and_Viva.md](08_Demo_and_Viva.md) | Presentation and questions |
 | [09_Existing_Work.md](09_Existing_Work.md) | Similar tools and your angle |
+| [10_Dark_Sample.md](10_Dark_Sample.md) | A realistic bad sample, step by step |
 
 Other files:
 
@@ -30,9 +31,10 @@ Other files:
 
 - `prototype/traproom.py`: runs one sample in a container and prints one JSON object.
 - `prototype/Dockerfile`: the sandbox image `traproom:v1` (node:22-slim, strace, user `dev`).
-- `prototype/sample/`: 22 harmless samples, including npm projects. The
+- `prototype/sample/`: 23 harmless samples, including npm projects. The
   `interview_task` sample is the demo: a small to-do API with a hidden,
-  harmless postinstall script.
+  harmless postinstall script. The `interview_task_dark` sample copies a real
+  campaign step by step: see [10_Dark_Sample.md](10_Dark_Sample.md).
 - `ui/app.py`: the Streamlit page that starts the container and shows the report.
 
 Status: tested on Windows 11 with Docker Desktop 4.103.0 (engine 29.10.2),

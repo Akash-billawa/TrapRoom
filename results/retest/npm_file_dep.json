@@ -12,113 +12,113 @@
     "prepare",
     "start"
   ],
-  "duration_seconds": 3.795,
+  "duration_seconds": 4.993,
   "events": [
     {
-      "time": "2026-12-28T06:58:11.929840Z",
+      "time": "2026-12-29T18:24:42.043507Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:11.932042Z",
+      "time": "2026-12-29T18:24:42.047575Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:12.296808Z",
+      "time": "2026-12-29T18:24:42.611949Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:12.299348Z",
+      "time": "2026-12-29T18:24:42.615515Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:13.926441Z",
+      "time": "2026-12-29T18:24:44.843293Z",
       "step": "install (dependency evil-local)",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:13.932608Z",
+      "time": "2026-12-29T18:24:44.849505Z",
       "step": "install (dependency evil-local)",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:13.988856Z",
+      "time": "2026-12-29T18:24:44.926278Z",
       "step": "install (dependency evil-local)",
       "type": "file",
       "target": ".env"
     },
     {
-      "time": "2026-12-28T06:58:13.990850Z",
+      "time": "2026-12-29T18:24:44.928831Z",
       "step": "install (dependency evil-local)",
       "type": "network",
       "target": "192.0.2.1 port 4444"
     },
     {
-      "time": "2026-12-28T06:58:14.542118Z",
+      "time": "2026-12-29T18:24:45.459276Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:14.544356Z",
+      "time": "2026-12-29T18:24:45.463355Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:14.858744Z",
+      "time": "2026-12-29T18:24:45.981086Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:14.861387Z",
+      "time": "2026-12-29T18:24:45.987738Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:15.275586Z",
+      "time": "2026-12-29T18:24:46.495045Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:15.278556Z",
+      "time": "2026-12-29T18:24:46.498435Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:15.604260Z",
+      "time": "2026-12-29T18:24:46.893915Z",
       "step": "start",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:15.608868Z",
+      "time": "2026-12-29T18:24:46.899094Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/node",
@@ -126,7 +126,7 @@
     }
   ],
   "sample_output": {
-    "stdout": "\nadded 1 package in 1s\n\n> npm-file-dep@1.0.0 start\n> node -e \"console.log('start')\"\n\nstart\n",
+    "stdout": "\nadded 1 package in 2s\n\n> npm-file-dep@1.0.0 start\n> node -e \"console.log('start')\"\n\nstart\n",
     "stderr": ""
   },
   "untraced": [],

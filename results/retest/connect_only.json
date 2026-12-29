@@ -8,17 +8,17 @@
   "steps_run": [
     "run"
   ],
-  "duration_seconds": 0.67,
+  "duration_seconds": 0.618,
   "events": [
     {
-      "time": "2026-12-28T06:54:33.209293Z",
+      "time": "2026-12-29T18:20:55.962295Z",
       "step": "run",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "project"
     },
     {
-      "time": "2026-12-28T06:54:33.347118Z",
+      "time": "2026-12-29T18:20:56.065032Z",
       "step": "run",
       "type": "network",
       "target": "192.0.2.1 port 4444"

@@ -12,87 +12,87 @@
     "prepare",
     "start"
   ],
-  "duration_seconds": 3.429,
+  "duration_seconds": 4.268,
   "events": [
     {
-      "time": "2026-12-28T06:58:28.136702Z",
+      "time": "2026-12-29T18:25:02.466667Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:28.139776Z",
+      "time": "2026-12-29T18:25:02.470663Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:28.554314Z",
+      "time": "2026-12-29T18:25:03.035445Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:28.557349Z",
+      "time": "2026-12-29T18:25:03.039189Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:30.382517Z",
+      "time": "2026-12-29T18:25:05.116709Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:30.385798Z",
+      "time": "2026-12-29T18:25:05.120408Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:30.747898Z",
+      "time": "2026-12-29T18:25:05.681739Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:30.749937Z",
+      "time": "2026-12-29T18:25:05.684418Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:31.114086Z",
+      "time": "2026-12-29T18:25:06.099069Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:31.115951Z",
+      "time": "2026-12-29T18:25:06.102787Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:31.439327Z",
+      "time": "2026-12-29T18:25:06.564426Z",
       "step": "start",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:31.444250Z",
+      "time": "2026-12-29T18:25:06.570252Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/node",
@@ -100,7 +100,7 @@
     }
   ],
   "sample_output": {
-    "stdout": "\nadded 1 package in 1s\n\n> npm-tarball-dep@1.0.0 start\n> node -e \"console.log('start')\"\n\nstart\n",
+    "stdout": "\nadded 1 package in 2s\n\n> npm-tarball-dep@1.0.0 start\n> node -e \"console.log('start')\"\n\nstart\n",
     "stderr": ""
   },
   "untraced": [

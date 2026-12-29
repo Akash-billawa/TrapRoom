@@ -12,86 +12,86 @@
     "prepare",
     "start"
   ],
-  "duration_seconds": 3.591,
+  "duration_seconds": 4.214,
   "events": [
     {
-      "time": "2026-12-28T06:58:16.380946Z",
+      "time": "2026-12-29T18:24:47.753696Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:16.384216Z",
+      "time": "2026-12-29T18:24:47.757751Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:16.849802Z",
+      "time": "2026-12-29T18:24:48.221669Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:16.853844Z",
+      "time": "2026-12-29T18:24:48.225425Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:18.633619Z",
+      "time": "2026-12-29T18:24:50.352185Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:18.638270Z",
+      "time": "2026-12-29T18:24:50.356415Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:18.998040Z",
+      "time": "2026-12-29T18:24:50.818435Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:19.000058Z",
+      "time": "2026-12-29T18:24:50.822186Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:19.314428Z",
+      "time": "2026-12-29T18:24:51.335497Z",
       "step": "start (server.js)",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:19.370168Z",
+      "time": "2026-12-29T18:24:51.409728Z",
       "step": "start (server.js)",
       "type": "file",
       "target": ".env"
     },
     {
-      "time": "2026-12-28T06:58:19.372386Z",
+      "time": "2026-12-29T18:24:51.412743Z",
       "step": "start (server.js)",
       "type": "network",
       "target": "192.0.2.1 port 4444"
     }
   ],
   "sample_output": {
-    "stdout": "\nup to date in 1s\n",
+    "stdout": "\nup to date in 2s\n",
     "stderr": ""
   },
   "untraced": [],

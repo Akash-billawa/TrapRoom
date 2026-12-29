@@ -8,10 +8,10 @@
   "steps_run": [
     "run"
   ],
-  "duration_seconds": 0.575,
+  "duration_seconds": 0.117,
   "events": [
     {
-      "time": "2026-12-28T06:54:30.220739Z",
+      "time": "2026-12-29T18:20:54.401462Z",
       "step": "run",
       "type": "program",
       "target": "/usr/local/bin/node",

@@ -17,129 +17,129 @@
     "prepare",
     "start"
   ],
-  "duration_seconds": 3.418,
+  "duration_seconds": 4.162,
   "events": [
     {
-      "time": "2026-12-28T06:58:03.560047Z",
+      "time": "2026-12-29T18:24:31.651406Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:03.563019Z",
+      "time": "2026-12-29T18:24:31.655792Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:03.881655Z",
+      "time": "2026-12-29T18:24:32.050805Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:03.886668Z",
+      "time": "2026-12-29T18:24:32.056381Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "project"
     },
     {
-      "time": "2026-12-28T06:58:04.028340Z",
+      "time": "2026-12-29T18:24:32.221867Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:04.031613Z",
+      "time": "2026-12-29T18:24:32.226789Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:05.660052Z",
+      "time": "2026-12-29T18:24:34.252473Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:05.664234Z",
+      "time": "2026-12-29T18:24:34.257366Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:05.979355Z",
+      "time": "2026-12-29T18:24:34.665255Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:05.983624Z",
+      "time": "2026-12-29T18:24:34.671337Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "project"
     },
     {
-      "time": "2026-12-28T06:58:06.075307Z",
+      "time": "2026-12-29T18:24:34.819272Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:06.077927Z",
+      "time": "2026-12-29T18:24:34.822777Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:06.395995Z",
+      "time": "2026-12-29T18:24:35.219967Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:06.400143Z",
+      "time": "2026-12-29T18:24:35.225875Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "project"
     },
     {
-      "time": "2026-12-28T06:58:06.492064Z",
+      "time": "2026-12-29T18:24:35.336054Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:06.494557Z",
+      "time": "2026-12-29T18:24:35.339447Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:06.827174Z",
+      "time": "2026-12-29T18:24:35.680782Z",
       "step": "start",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:06.832331Z",
+      "time": "2026-12-29T18:24:35.686800Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/node",
@@ -148,7 +148,7 @@
   ],
   "sample_output": {
     "stdout": "\n> npm-missing-dep@1.0.0 preinstall\n> node -e \"console.log('preinstall')\"\n\npreinstall\n\n> npm-missing-dep@1.0.0 postinstall\n> node -e \"console.log('postinstall')\"\n\npostinstall\n\n> npm-missing-dep@1.0.0 prepare\n> node -e \"console.log('prepare')\"\n\nprepare\n\n> npm-missing-dep@1.0.0 start\n> node -e \"console.log('start')\"\n\nstart\n",
-    "stderr": "npm error code ENOTCACHED\nnpm error request to https://registry.npmjs.org/left-pad failed: cache mode is 'only-if-cached' but no cached response is available.\nnpm error A complete log of this run can be found in: /tmp/tmp9f_eqbdq/home/.npm/_logs/2026-12-28T06_58_04_277Z-debug-0.log\n"
+    "stderr": "npm error code ENOTCACHED\nnpm error request to https://registry.npmjs.org/left-pad failed: cache mode is 'only-if-cached' but no cached response is available.\nnpm error A complete log of this run can be found in: /tmp/tmpklf4o9j9/home/.npm/_logs/2026-12-29T18_24_32_455Z-debug-0.log\n"
   },
   "untraced": [],
   "limitations": [

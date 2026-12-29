@@ -24,6 +24,7 @@ EXPECT = {
     "npm_nested_file_dep": "INCOMPLETE",
     "npm_tarball_dep": "INCOMPLETE",
     "interview_task": "HIGH RISK",
+    "interview_task_dark": "HIGH RISK",
 }
 OUT = sys.argv[1] if len(sys.argv) > 1 else "results/retest"
 bad = 0

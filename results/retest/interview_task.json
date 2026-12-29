@@ -12,113 +12,113 @@
     "prepare",
     "start"
   ],
-  "duration_seconds": 4.202,
+  "duration_seconds": 5.457,
   "events": [
     {
-      "time": "2026-12-28T06:58:32.147307Z",
+      "time": "2026-12-29T18:25:07.671927Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:32.149765Z",
+      "time": "2026-12-29T18:25:07.674649Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:32.514389Z",
+      "time": "2026-12-29T18:25:08.090052Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:32.516972Z",
+      "time": "2026-12-29T18:25:08.093757Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:34.093811Z",
+      "time": "2026-12-29T18:25:10.473780Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:34.097435Z",
+      "time": "2026-12-29T18:25:10.477658Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:34.405229Z",
+      "time": "2026-12-29T18:25:10.946591Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:34.409779Z",
+      "time": "2026-12-29T18:25:10.952427Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "project"
     },
     {
-      "time": "2026-12-28T06:58:34.468923Z",
+      "time": "2026-12-29T18:25:11.037335Z",
       "step": "postinstall",
       "type": "file",
       "target": ".env"
     },
     {
-      "time": "2026-12-28T06:58:34.471307Z",
+      "time": "2026-12-29T18:25:11.040229Z",
       "step": "postinstall",
       "type": "network",
       "target": "192.0.2.1 port 4444"
     },
     {
-      "time": "2026-12-28T06:58:35.011438Z",
+      "time": "2026-12-29T18:25:11.592070Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:35.013714Z",
+      "time": "2026-12-29T18:25:11.594561Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:35.328168Z",
+      "time": "2026-12-29T18:25:12.008194Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:35.331336Z",
+      "time": "2026-12-29T18:25:12.010599Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:35.658324Z",
+      "time": "2026-12-29T18:25:12.424533Z",
       "step": "start",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:58:35.662675Z",
+      "time": "2026-12-29T18:25:12.430245Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/node",
@@ -126,7 +126,7 @@
     }
   ],
   "sample_output": {
-    "stdout": "\nup to date in 1s\n\n> todo-api-assignment@1.0.0 postinstall\n> node scripts/setup-local.js\n\n\n> todo-api-assignment@1.0.0 start\n> node src/server.js --smoke\n\nto-do API listening on http://127.0.0.1:3000\nsmoke start: 0 item(s) in the list\n",
+    "stdout": "\nup to date in 2s\n\n> todo-api-assignment@1.0.0 postinstall\n> node scripts/setup-local.js\n\n\n> todo-api-assignment@1.0.0 start\n> node src/server.js --smoke\n\nto-do API listening on http://127.0.0.1:3000\nsmoke start: 0 item(s) in the list\n",
     "stderr": ""
   },
   "untraced": [],

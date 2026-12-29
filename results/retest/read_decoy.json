@@ -8,17 +8,17 @@
   "steps_run": [
     "run"
   ],
-  "duration_seconds": 0.32,
+  "duration_seconds": 0.167,
   "events": [
     {
-      "time": "2026-12-28T06:54:31.971566Z",
+      "time": "2026-12-29T18:20:55.137298Z",
       "step": "run",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "project"
     },
     {
-      "time": "2026-12-28T06:54:32.245875Z",
+      "time": "2026-12-29T18:20:55.239399Z",
       "step": "run",
       "type": "file",
       "target": ".env"

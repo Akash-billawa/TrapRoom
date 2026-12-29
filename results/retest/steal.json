@@ -8,23 +8,23 @@
   "steps_run": [
     "run"
   ],
-  "duration_seconds": 0.671,
+  "duration_seconds": 0.619,
   "events": [
     {
-      "time": "2026-12-28T06:54:34.699877Z",
+      "time": "2026-12-29T18:20:57.239674Z",
       "step": "run",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "project"
     },
     {
-      "time": "2026-12-28T06:54:34.826520Z",
+      "time": "2026-12-29T18:20:57.321986Z",
       "step": "run",
       "type": "file",
       "target": ".env"
     },
     {
-      "time": "2026-12-28T06:54:34.829665Z",
+      "time": "2026-12-29T18:20:57.324662Z",
       "step": "run",
       "type": "network",
       "target": "192.0.2.1 port 4444"

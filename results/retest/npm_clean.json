@@ -12,136 +12,136 @@
     "prepare",
     "start"
   ],
-  "duration_seconds": 3.719,
+  "duration_seconds": 5.237,
   "events": [
     {
-      "time": "2026-12-28T06:57:40.473222Z",
+      "time": "2026-12-29T18:24:03.571714Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:40.477296Z",
+      "time": "2026-12-29T18:24:03.583060Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:40.907189Z",
+      "time": "2026-12-29T18:24:04.474586Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:40.911726Z",
+      "time": "2026-12-29T18:24:04.481619Z",
       "step": "preinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "project"
     },
     {
-      "time": "2026-12-28T06:57:41.040457Z",
+      "time": "2026-12-29T18:24:04.639513Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:41.043127Z",
+      "time": "2026-12-29T18:24:04.643323Z",
       "step": "install",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:42.818758Z",
+      "time": "2026-12-29T18:24:06.971871Z",
       "step": "install",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:42.932410Z",
+      "time": "2026-12-29T18:24:07.085015Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:42.934599Z",
+      "time": "2026-12-29T18:24:07.087111Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:43.259539Z",
+      "time": "2026-12-29T18:24:07.572556Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:43.264124Z",
+      "time": "2026-12-29T18:24:07.578928Z",
       "step": "postinstall",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "project"
     },
     {
-      "time": "2026-12-28T06:57:43.349370Z",
+      "time": "2026-12-29T18:24:07.702968Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:43.352455Z",
+      "time": "2026-12-29T18:24:07.705995Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:43.660840Z",
+      "time": "2026-12-29T18:24:08.126685Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:43.665688Z",
+      "time": "2026-12-29T18:24:08.132739Z",
       "step": "prepare",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "project"
     },
     {
-      "time": "2026-12-28T06:57:43.765475Z",
+      "time": "2026-12-29T18:24:08.270312Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/npm",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:43.768059Z",
+      "time": "2026-12-29T18:24:08.274469Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/node",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:44.097453Z",
+      "time": "2026-12-29T18:24:08.674350Z",
       "step": "start",
       "type": "program",
       "target": "/usr/bin/sh",
       "source": "npm"
     },
     {
-      "time": "2026-12-28T06:57:44.101911Z",
+      "time": "2026-12-29T18:24:08.680246Z",
       "step": "start",
       "type": "program",
       "target": "/usr/local/bin/node",
@@ -149,7 +149,7 @@
     }
   ],
   "sample_output": {
-    "stdout": "\n> npm-clean@1.0.0 preinstall\n> node -e \"console.log('preinstall')\"\n\npreinstall\n\nup to date in 1s\ninstall\n\n> npm-clean@1.0.0 postinstall\n> node -e \"console.log('postinstall')\"\n\npostinstall\n\n> npm-clean@1.0.0 prepare\n> node -e \"console.log('prepare')\"\n\nprepare\n\n> npm-clean@1.0.0 start\n> node -e \"console.log('start')\"\n\nstart\n",
+    "stdout": "\n> npm-clean@1.0.0 preinstall\n> node -e \"console.log('preinstall')\"\n\npreinstall\n\nup to date in 2s\ninstall\n\n> npm-clean@1.0.0 postinstall\n> node -e \"console.log('postinstall')\"\n\npostinstall\n\n> npm-clean@1.0.0 prepare\n> node -e \"console.log('prepare')\"\n\nprepare\n\n> npm-clean@1.0.0 start\n> node -e \"console.log('start')\"\n\nstart\n",
     "stderr": ""
   },
   "untraced": [],
