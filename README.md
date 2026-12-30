@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="TrapRoom: Run a demo interview task against fake secrets inside a Docker sandbox" width="100%">
+  <img src="docs/assets/banner.png" alt="TrapRoom: See what a hidden install script really does." width="100%">
 </p>
 
-Shows what a demo Node.js interview task tries to do in a Docker sandbox with fake secrets. Harmless samples only.
+Docker sandbox with fake secrets that records what a Node.js project reads and where it tries to connect.
 
-> **Important:** TrapRoom is a college prototype for educational use. Every sample in this repository is a harmless demo written for testing. **Never run real malware**, and never place real keys or passwords in the sandbox. A verdict of `no bad behaviour seen` does **not** mean a project is safe.
+> **Important:** Early version, not yet hardened against real malware. Do not rely on it to clear a stranger's code. A verdict of `no bad behaviour seen` does **not** mean a project is safe. The sample projects included in this repository are harmless demos written for testing.
 
 ---
 
@@ -12,7 +12,7 @@ Shows what a demo Node.js interview task tries to do in a Docker sandbox with fa
 
 Fake recruiters sometimes send coding assignments to students and developers and ask them to run `npm install` and `npm start`. The app itself looks normal, but a hidden line in a lifecycle script such as `postinstall` can read SSH keys, `.env` files, or wallet files and send them over the network. This pattern is described publicly as the Contagious Interview campaign.
 
-Reading the code first helps, but scrambled code and automatic hooks can hide behaviour from a quick review. TrapRoom shows this behaviour inside a closed room with decoy secret files, using harmless demo samples only. It is not for checking real untrusted code.
+Reading the code first helps, but scrambled code and automatic hooks can hide behaviour from a quick review. TrapRoom places decoy secret files inside a closed container and records what the project tries to read, execute, and connect to.
 
 ## Real result: HIGH RISK
 
@@ -201,6 +201,12 @@ TrapRoom is an honest prototype, not a complete malware sandbox. Known limits:
 - **Label by order:** Splitting `source: npm` from `source: project` uses event order, not cryptographic proof.
 - **Single run view:** The report page displays one run at a time and stores no history.
 - **Docker is not a perfect wall:** This tool was never tested against real malware.
+
+## Roadmap
+
+- Support projects with installed packages, not just self-contained scripts and one level of `file:` dependencies.
+- Stop the sample from tampering with the report by separating container users and hardening trace logs.
+- Test for false alarms on trusted open-source projects.
 
 ## Project structure
 

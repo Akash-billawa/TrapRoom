@@ -125,7 +125,7 @@ async def main(headless):
         return 2
 
     async with Chrome(URL, headless=headless, size="1280,1500") as page:
-        loaded = await page.wait_text("Run a sample in the sandbox and read what it did.",
+        loaded = await page.wait_text("See what a hidden install script really does.",
                                       timeout=60)
         check("page loads in Chrome", loaded, "title and lede are on the page")
         if not loaded:
