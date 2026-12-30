@@ -287,4 +287,4 @@ python check_retest.py results/retest_new
 `--headless` to hide the Chrome window. `take_screenshot.py OUT MODE FOLDER
 COMMAND` writes one screenshot of a picked run.
 
-Details: [README.md](README.md), [results/](results/).
+Details: [README.md](../README.md), [results/](../results/).

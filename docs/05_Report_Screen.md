@@ -1,6 +1,6 @@
 # 5. Report screen
 
-The page is [ui/app.py](ui/app.py). It uses Streamlit and runs on the host,
+The page is [ui/app.py](../ui/app.py). It uses Streamlit and runs on the host,
 outside the sandbox. It starts one container and reads its JSON. It never runs
 project code on the host.
 

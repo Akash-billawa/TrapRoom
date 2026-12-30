@@ -1,5 +1,10 @@
 .venv/
 .chrome-tmp/
+.freebuff/
 *.log
 stub_docker.*
 __pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+results/retest_new/

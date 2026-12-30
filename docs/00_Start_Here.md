@@ -21,11 +21,11 @@ Other files:
 
 | File | What it holds |
 |---|---|
-| [README.md](README.md) | How to build and run it |
+| [README.md](../README.md) | How to build and run it |
 | [REPORT.md](REPORT.md) | Report draft with real results |
 | [SLIDES_AND_DEMO.md](SLIDES_AND_DEMO.md) | 8 slides and a 3-minute demo |
 | [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) | How the two main files work, and viva answers |
-| [results/](results/) | What each stage run showed |
+| [results/](../results/) | What each stage run showed |
 
 ## What is built
 

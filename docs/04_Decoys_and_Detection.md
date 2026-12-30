@@ -71,5 +71,5 @@ network  192.0.2.1 port 4444
 
 ## Code
 
-The tool is [prototype/traproom.py](prototype/traproom.py). A guided reading is
+The tool is [prototype/traproom.py](../prototype/traproom.py). A guided reading is
 in [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md).
