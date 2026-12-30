@@ -1,10 +1,8 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="TrapRoom: Run an unknown interview task against fake secrets inside a Docker sandbox" width="100%">
+  <img src="docs/assets/banner.png" alt="TrapRoom: Run a demo interview task against fake secrets inside a Docker sandbox" width="100%">
 </p>
 
-# TrapRoom
-
-Run a Node.js interview task in a Docker sandbox with fake secrets and see what it tries to do.
+Shows what a demo Node.js interview task tries to do in a Docker sandbox with fake secrets. Harmless samples only.
 
 > **Important:** TrapRoom is a college prototype for educational use. Every sample in this repository is a harmless demo written for testing. **Never run real malware**, and never place real keys or passwords in the sandbox. A verdict of `no bad behaviour seen` does **not** mean a project is safe.
 
@@ -14,14 +12,14 @@ Run a Node.js interview task in a Docker sandbox with fake secrets and see what 
 
 Fake recruiters sometimes send coding assignments to students and developers and ask them to run `npm install` and `npm start`. The app itself looks normal, but a hidden line in a lifecycle script such as `postinstall` can read SSH keys, `.env` files, or wallet files and send them over the network. This pattern is described publicly as the Contagious Interview campaign.
 
-Reading the code first helps, but scrambled code and automatic hooks make manual review easy to miss. TrapRoom gives you a closed room with decoy secret files so you can watch what the project actually tries to touch before running it on your real files.
+Reading the code first helps, but scrambled code and automatic hooks can hide behaviour from a quick review. TrapRoom shows this behaviour inside a closed room with decoy secret files, using harmless demo samples only. It is not for checking real untrusted code.
 
 ## Real result: HIGH RISK
 
 Below is an actual screenshot of the local Streamlit report page after running `prototype/sample/interview_task_dark` inside `traproom:v1`. That sample copies the shape of a fake take-home assignment while staying completely harmless (it reads only fake files inside the container and connects only to reserved documentation addresses).
 
 <p align="center">
-  <img src="results/ui_page_dark.png" alt="TrapRoom Streamlit report page showing a HIGH RISK verdict for interview_task_dark with 3 decoy files, 2 network connection attempts, and a timed event timeline" width="760">
+  <img src="docs/assets/high-risk-result.png" alt="TrapRoom Streamlit report page showing a HIGH RISK verdict for interview_task_dark with 3 decoy files, 2 network connection attempts, and a timed event timeline" width="760">
 </p>
 
 The normal `start` step ran cleanly, while the hidden `postinstall` step opened `.env`, `.ssh/id_rsa`, and `wallet.json` and tried to reach `192.0.2.9:443` and `198.51.100.7:4444`.
@@ -29,13 +27,13 @@ The normal `start` step ran cleanly, while the hidden `postinstall` step opened 
 ## How it works
 
 ```mermaid
-flowchart LR
-    A["Sample folder\n(read-only mount)"] --> B["Docker sandbox\n--network none\nuser: dev (uid 1001)"]
-    B --> C["Fake HOME\n.env · .ssh/id_rsa · wallet.json"]
-    B --> D["strace\nopenat · execve · connect · sendto"]
+flowchart TD
+    A["Sample folder (read-only mount)"] --> B["Docker sandbox (--network none, user: dev)"]
+    B --> C["Fake HOME (.env, .ssh/id_rsa, wallet.json)"]
+    B --> D["strace (openat, execve, connect, sendto)"]
     C --> D
-    D --> E["One JSON report\n(events, verdict, limits)"]
-    E --> F["Streamlit page\n127.0.0.1:8501"]
+    D --> E["One JSON report (events, verdict, limits)"]
+    E --> F["Streamlit page (127.0.0.1:8501)"]
 ```
 
 - **Sandbox:** Built from `node:22-slim` with `strace` and `python3`. Runs as non-root user `dev` with `--network none`, `--cap-drop ALL`, `--security-opt no-new-privileges`, `--memory 512m`, `--pids-limit 200`, and a 60-second limit.
